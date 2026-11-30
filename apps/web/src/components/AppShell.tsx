@@ -49,7 +49,7 @@ const MOBILE_NAV: NavItem[] = [
 
 function Icon({ d }: { d: string }) {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={d === ICONS.dots ? 3 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={d} />
     </svg>
   );
@@ -101,14 +101,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <header className="flex items-center justify-between border-b border-line bg-card px-4 py-3 md:hidden print:hidden">
+      <header className="flex items-center justify-between gap-3 border-b border-line bg-card px-4 py-3 md:hidden print:hidden">
         <Mark />
-        <div className="flex items-center gap-3">
-          <ThemeToggle />
-          <button className="text-sm text-slate" onClick={logout}>
-            Sign out
-          </button>
-        </div>
+        <p className="min-w-0 truncate text-sm text-slate" title={tenant?.tenantName}>
+          {tenant?.tenantName}
+        </p>
       </header>
 
       <main className="px-4 pt-6 pb-28 sm:px-8 md:pb-10">

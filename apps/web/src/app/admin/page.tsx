@@ -52,7 +52,7 @@ function Admin() {
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8">
-      <header className="flex items-center justify-between">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <Mark />
         <div className="flex items-center gap-2">
           <ThemeToggle />
@@ -73,7 +73,7 @@ function Admin() {
           ].map(([l, v]) => (
             <div key={String(l)} className="panel p-4">
               <dt className="text-sm text-slate">{l}</dt>
-              <dd className="text-2xl font-bold tabular-nums">{v}</dd>
+              <dd className="text-xl font-bold tabular-nums sm:text-2xl">{v}</dd>
             </div>
           ))}
         </dl>
@@ -84,7 +84,7 @@ function Admin() {
         </label>
         <input
           id="search"
-          className="field max-w-sm"
+          className="field w-full sm:max-w-sm"
           placeholder="Search by name or owner email"
           value={search}
           onChange={(e) => {
@@ -95,7 +95,7 @@ function Admin() {
       </div>
       {error && <p className="mt-3 text-chilli">{error}</p>}
       <div className="panel mt-4 overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="w-full min-w-[720px] text-left text-sm">
           <thead className="text-slate">
             <tr>
               <th className="p-3 font-semibold">Business</th>

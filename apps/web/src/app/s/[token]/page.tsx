@@ -126,9 +126,9 @@ export default function StaffPage({ params }: { params: Promise<{ token: string 
         ) : (
           <ul className="mt-2 divide-y divide-line">
             {data.today.map((r) => (
-              <li key={r.id} className="flex justify-between py-2">
-                <span>{r.customerName ?? r.customerPhone}</span>
-                <span className="text-sm text-slate">
+              <li key={r.id} className="flex items-baseline justify-between gap-3 py-2">
+                <span className="min-w-0 truncate">{r.customerName ?? r.customerPhone}</span>
+                <span className="shrink-0 text-sm text-slate">
                   {new Date(r.createdAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}
                 </span>
               </li>

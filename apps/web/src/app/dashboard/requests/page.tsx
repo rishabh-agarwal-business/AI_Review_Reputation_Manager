@@ -120,7 +120,7 @@ export default function RequestsPage() {
             options={(branches ?? []).map((b) => ({ value: b.id, label: b.name, hint: b.address ?? undefined }))}
           />
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 min-[420px]:grid-cols-2">
           <div>
             <label htmlFor="channel" className="label">
               Send by

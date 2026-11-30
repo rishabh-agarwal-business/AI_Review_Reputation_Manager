@@ -8,12 +8,12 @@ export default function OnboardingLayout({ children }: { children: ReactNode }) 
   return (
     <SessionProvider requireTenant={false}>
       <div className="mx-auto min-h-dvh max-w-2xl px-5 py-8">
-        <header className="flex flex-wrap items-center justify-between gap-4">
+        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-5">
           <Mark />
-          <div className="flex items-center gap-3">
+          <div className="order-last w-full sm:order-none sm:w-auto">
             <Steps />
-            <ThemeToggle />
           </div>
+          <ThemeToggle />
         </header>
         <main className="mt-10">{children}</main>
       </div>

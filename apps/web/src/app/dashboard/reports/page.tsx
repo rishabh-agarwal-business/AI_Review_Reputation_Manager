@@ -52,7 +52,7 @@ function Reports() {
   const router = useRouter();
   const params = useSearchParams();
   const [page, setPage] = useState(1);
-  const { data: list, mutate: reloadList } = useSWR<{ items: ListRow[]; total: number; pageSize: number; enabled: boolean }>(
+  const { data: list, mutate: reloadList, error: listError } = useSWR<{ items: ListRow[]; total: number; pageSize: number; enabled: boolean }>(
     `/reports?page=${page}`,
     fetcher,
   );
@@ -118,7 +118,9 @@ function Reports() {
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[15rem_1fr]">
         <aside className="print:hidden" aria-label="Report months">
-          {!list ? (
+          {listError && !list ? (
+            <p className="text-chilli">Couldn’t load your reports. Refresh the page to try again.</p>
+          ) : !list ? (
             <div className="panel h-40 animate-pulse" />
           ) : list.items.length === 0 ? (
             <p className="text-slate">No reports yet. {list.enabled ? 'Build one above, or wait for the 1st.' : ''}</p>

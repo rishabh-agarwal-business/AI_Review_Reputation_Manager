@@ -2,9 +2,12 @@
 
 import Link from 'next/link';
 import { NAV } from '@/components/AppShell';
+import { ThemeToggle } from '@/components/ThemeToggle';
+import { useSession } from '@/lib/session';
 
-/** Mobile overflow menu for pages not in the bottom bar. */
+/** Mobile overflow menu: pages not in the bottom bar, plus theme and account. */
 export default function MorePage() {
+  const { me, logout } = useSession();
   return (
     <div className="max-w-md">
       <h1 className="text-3xl">More</h1>
@@ -16,7 +19,30 @@ export default function MorePage() {
             </Link>
           </li>
         ))}
+        {me.user.isPlatformAdmin && (
+          <li>
+            <Link href="/admin" className="block p-4 font-semibold hover:bg-paper">
+              Platform admin
+            </Link>
+          </li>
+        )}
       </ul>
+
+      <div className="panel mt-6 divide-y divide-line">
+        <div className="flex items-center justify-between gap-3 p-4">
+          <span className="font-semibold">Theme</span>
+          <ThemeToggle />
+        </div>
+        <div className="flex items-center justify-between gap-3 p-4">
+          <div className="min-w-0">
+            <p className="truncate font-semibold">{me.user.name}</p>
+            <p className="truncate text-sm text-slate">{me.user.email}</p>
+          </div>
+          <button className="btn-secondary" onClick={logout}>
+            Sign out
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

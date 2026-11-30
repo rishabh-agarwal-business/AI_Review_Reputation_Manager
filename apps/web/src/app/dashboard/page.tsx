@@ -160,7 +160,8 @@ export default function DashboardHome() {
           <h2 id="branches-h" className="text-xl">
             Branches
           </h2>
-          <table className="panel mt-3 w-full text-left">
+          <div className="panel mt-3 overflow-x-auto">
+          <table className="w-full min-w-[420px] text-left text-sm sm:text-base">
             <thead className="text-sm text-slate">
               <tr>
                 <th className="p-3 font-semibold">Branch</th>
@@ -180,6 +181,7 @@ export default function DashboardHome() {
               ))}
             </tbody>
           </table>
+          </div>
         </section>
       )}
 
@@ -190,7 +192,7 @@ export default function DashboardHome() {
           </h2>
           <ol className="panel mt-3 divide-y divide-line">
             {data.staff.map((s, i) => (
-              <li key={s.id} className="flex items-center justify-between p-3">
+              <li key={s.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 p-3">
                 <span>
                   <span className="mr-3 tabular-nums text-slate">{i + 1}</span>
                   <span className="font-semibold">{s.name}</span>

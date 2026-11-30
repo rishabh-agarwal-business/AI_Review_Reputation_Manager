@@ -47,18 +47,21 @@ export function LandingNav() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <ThemeToggle variant="inverted" />
+          <div className="hidden sm:block">
+            <ThemeToggle variant="inverted" />
+          </div>
           {signedIn ? (
             <Link href="/dashboard" className="btn bg-marigold py-2 text-[#16213e] hover:bg-[#f2b53a]">
-              Open dashboard
+              Dashboard
             </Link>
           ) : (
             <>
               <Link href="/login" className="btn hidden px-3 py-2 text-white/85 hover:text-white sm:inline-flex">
                 Sign in
               </Link>
-              <Link href="/signup" className="btn bg-marigold py-2 text-[#16213e] hover:bg-[#f2b53a]">
-                Start free trial
+              <Link href="/signup" className="btn bg-marigold px-3 py-2 text-[#16213e] hover:bg-[#f2b53a] sm:px-4">
+                <span className="sm:hidden">Free trial</span>
+                <span className="hidden sm:inline">Start free trial</span>
               </Link>
             </>
           )}
@@ -87,6 +90,10 @@ export function LandingNav() {
               Sign in
             </Link>
           )}
+          <div className="mt-2 flex items-center justify-between border-t border-white/10 pt-3 text-white/75">
+            <span>Theme</span>
+            <ThemeToggle variant="inverted" />
+          </div>
         </nav>
       )}
     </header>
