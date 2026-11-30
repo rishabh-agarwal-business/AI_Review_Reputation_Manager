@@ -5,6 +5,7 @@ import {
   jsonb,
   index,
   pgTable,
+  real,
   text,
   timestamp,
   uniqueIndex,
@@ -134,6 +135,109 @@ export const aiGenerations = pgTable(
   (t) => [index('ai_generations_tenant_idx').on(t.tenantId, t.createdAt), index('ai_generations_ref_idx').on(t.refType, t.refId)],
 );
 
-export const coreSchema = { tenants, users, memberships, sessions, outboundMessages, aiGenerations };
+/** One subscription per tenant. Mirrors the Razorpay subscription; trial lives here before checkout. */
+export const subscriptions = pgTable('subscriptions', {
+  id: id(),
+  tenantId: uuid('tenant_id')
+    .notNull()
+    .unique()
+    .references(() => tenants.id, { onDelete: 'cascade' }),
+  plan: text('plan').notNull(),
+  interval: text('interval', { enum: ['monthly', 'yearly'] }).notNull().default('monthly'),
+  quantity: integer('quantity').notNull().default(1),
+  status: text('status', {
+    enum: ['trialing', 'pending', 'active', 'past_due', 'halted', 'cancelled', 'expired'],
+  }).notNull(),
+  trialEndsAt: timestamp('trial_ends_at', { withTimezone: true }),
+  currentPeriodStart: timestamp('current_period_start', { withTimezone: true }),
+  currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }),
+  cancelAtPeriodEnd: boolean('cancel_at_period_end').notNull().default(false),
+  razorpaySubscriptionId: text('razorpay_subscription_id').unique(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** Buyer details for GST invoices. */
+export const billingProfiles = pgTable('billing_profiles', {
+  tenantId: uuid('tenant_id')
+    .primaryKey()
+    .references(() => tenants.id, { onDelete: 'cascade' }),
+  legalName: text('legal_name').notNull(),
+  gstin: text('gstin'),
+  stateCode: text('state_code').notNull(),
+  address: text('address').notNull(),
+  email: text('email').notNull(),
+  updatedAt: updatedAt(),
+});
+
+/** GST tax invoices, one per successful charge. Amounts in paise. */
+export const invoices = pgTable(
+  'invoices',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    number: text('number').notNull().unique(),
+    razorpayPaymentId: text('razorpay_payment_id').notNull().unique(),
+    description: text('description').notNull(),
+    periodStart: timestamp('period_start', { withTimezone: true }),
+    periodEnd: timestamp('period_end', { withTimezone: true }),
+    total: integer('total').notNull(),
+    taxable: integer('taxable').notNull(),
+    cgst: integer('cgst').notNull().default(0),
+    sgst: integer('sgst').notNull().default(0),
+    igst: integer('igst').notNull().default(0),
+    gstRate: real('gst_rate').notNull(),
+    placeOfSupply: text('place_of_supply').notNull(),
+    seller: jsonb('seller').$type<Record<string, string>>().notNull(),
+    buyer: jsonb('buyer').$type<Record<string, string | null>>().notNull(),
+    issuedAt: timestamp('issued_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('invoices_tenant_idx').on(t.tenantId, t.issuedAt)],
+);
+
+/** Gapless invoice numbering per financial year (GST rule). */
+export const invoiceCounters = pgTable('invoice_counters', {
+  financialYear: text('financial_year').primaryKey(),
+  last: integer('last').notNull().default(0),
+});
+
+/** Processed webhook events, for idempotency. */
+export const billingEvents = pgTable('billing_events', {
+  id: text('id').primaryKey(),
+  type: text('type').notNull(),
+  payload: jsonb('payload').notNull(),
+  createdAt: createdAt(),
+});
+
+/** Platform-admin actions (suspend, trial extension…). */
+export const auditLogs = pgTable(
+  'audit_logs',
+  {
+    id: id(),
+    actorUserId: uuid('actor_user_id').references(() => users.id, { onDelete: 'set null' }),
+    tenantId: uuid('tenant_id').references(() => tenants.id, { onDelete: 'cascade' }),
+    action: text('action').notNull(),
+    meta: jsonb('meta').$type<Record<string, unknown>>(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('audit_logs_tenant_idx').on(t.tenantId, t.createdAt)],
+);
+
+export const coreSchema = {
+  tenants,
+  users,
+  memberships,
+  sessions,
+  outboundMessages,
+  aiGenerations,
+  subscriptions,
+  billingProfiles,
+  invoices,
+  invoiceCounters,
+  billingEvents,
+  auditLogs,
+};
 
 export const columns = { id, createdAt, updatedAt };

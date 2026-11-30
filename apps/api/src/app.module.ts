@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
-import { AiModule, CoreModule, JobsModule, MessagingModule, workersEnabled } from '@platform/core';
+import { AdminModule, AiModule, BillingModule, CoreModule, JobsModule, MessagingModule, workersEnabled } from '@platform/core';
+import { BILLING } from './billing/plans';
+import { PlanLimitsModule } from './billing/plan-limits.module';
 import { envSchema } from './config/env';
 import { dbSchema } from './db';
 import { buildTemplates } from './messaging/templates';
@@ -10,6 +12,7 @@ import { FunnelModule } from './modules/funnel/funnel.module';
 import { GoogleModule } from './modules/google/google.module';
 import { HealthController } from './modules/health/health.controller';
 import { LocationsModule } from './modules/locations/locations.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
 import { RequestsModule } from './modules/requests/requests.module';
 import { StaffModule } from './modules/staff/staff.module';
@@ -23,8 +26,11 @@ import { StaffModule } from './modules/staff/staff.module';
         JobsModule.forRoot(),
         MessagingModule.forRoot({ templates: buildTemplates, workers: workersEnabled() }),
         AiModule,
+        BillingModule.forRoot(BILLING),
+        AdminModule,
       ],
     }),
+    PlanLimitsModule,
     BusinessModule,
     LocationsModule,
     StaffModule,
@@ -34,6 +40,7 @@ import { StaffModule } from './modules/staff/staff.module';
     FunnelModule,
     AlertsModule,
     ReviewsModule,
+    DashboardModule,
   ],
   controllers: [HealthController],
 })

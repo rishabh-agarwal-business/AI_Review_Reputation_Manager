@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: rrm
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/rrm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:packages
+      - run: npm run typecheck
+      - name: Apply migrations
+        run: npx ts-node src/db/migrate.ts
+        working-directory: apps/api
+      - name: Check migrations are up to date with the schema
+        working-directory: apps/api
+        run: |
+          npx drizzle-kit generate --name ci_check
+          if [ -n "$(git status --porcelain drizzle)" ]; then
+            echo "::error::Schema changed without a migration. Run npm run db:generate and commit it."
+            git status --porcelain drizzle
+            exit 1
+          fi
+      - run: npm test
+      - run: npm run build -w @rrm/api -w @rrm/web
+      - name: Synthesize AWS stack
+        working-directory: infra/aws
+        run: npm ci && npx cdk synth -c domain=ci.example.com -q

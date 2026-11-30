@@ -5,6 +5,7 @@ import { Database, InjectDb } from '@platform/core';
 import type { Job, Queue } from 'bullmq';
 import { eq } from 'drizzle-orm';
 import { businesses, reviews } from '../../db';
+import { PlanLimits } from '../../billing/plan-limits';
 import { AlertsService } from '../alerts/alerts.service';
 import { ReviewLabeler } from './reply-writer';
 import { REVIEWS_QUEUE, ReviewJob, ReviewSyncService } from './review-sync.service';
@@ -22,6 +23,7 @@ export class ReviewsProcessor extends WorkerHost implements OnApplicationBootstr
     private readonly labeler: ReviewLabeler,
     private readonly alerts: AlertsService,
     private readonly config: ConfigService,
+    private readonly limits: PlanLimits,
   ) {
     super();
   }
@@ -69,6 +71,7 @@ export class ReviewsProcessor extends WorkerHost implements OnApplicationBootstr
       .limit(1);
     // Re-check at run time: the owner may have replied or switched auto-replies off meanwhile.
     if (!r || r.replied || !r.enabled || r.rating < 4) return;
+    if (!(await this.limits.hasFeature(r.tenantId, 'autoReplies'))) return;
     const draft = await this.reviewsService.draft(r.tenantId, reviewId, {});
     if (draft.simulated) {
       this.logger.log(`Auto-reply for ${reviewId} left as a draft (AI is simulated)`);

@@ -1,0 +1,21 @@
+{
+  "name": "@rrm/infra-aws",
+  "private": true,
+  "version": "0.1.0",
+  "description": "AWS CDK stack for AI Review & Reputation Manager (ap-south-1 / Mumbai)",
+  "scripts": {
+    "synth": "cdk synth",
+    "diff": "cdk diff",
+    "deploy": "cdk deploy --require-approval never"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "^2.200.0",
+    "constructs": "^10.4.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "aws-cdk": "^2.1020.0",
+    "ts-node": "^10.9.2",
+    "typescript": "~5.9.3"
+  }
+}

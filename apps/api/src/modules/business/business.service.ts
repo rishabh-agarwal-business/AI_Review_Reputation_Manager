@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { Database, InjectDb, StorageService, TenancyService, uniqueSlug } from '@platform/core';
+import { BillingService, Database, InjectDb, StorageService, TenancyService, uniqueSlug } from '@platform/core';
+import { PlanLimits } from '../../billing/plan-limits';
 import type { CreateBusinessInput, UpdateBusinessInput } from '@platform/shared';
 import { count, eq } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
@@ -14,6 +15,8 @@ export class BusinessService {
     @InjectDb() private readonly db: Database,
     private readonly tenancy: TenancyService,
     private readonly storage: StorageService,
+    private readonly billing: BillingService,
+    private readonly limits: PlanLimits,
   ) {}
 
   /** Creates tenant + owner membership + business profile + first branch in one transaction. */
@@ -28,6 +31,7 @@ export class BusinessService {
         gstin: input.gstin,
       });
       await tx.insert(locations).values({ tenantId: tenant.id, name: input.name, address: input.city, slug: uniqueSlug(input.name) });
+      await this.billing.startTrial(tenant.id, tx);
       return tenant;
     });
   }
@@ -58,6 +62,7 @@ export class BusinessService {
 
   async update(tenantId: string, input: UpdateBusinessInput) {
     const { name, ...profile } = input;
+    if (profile.autoReplyPositive) await this.limits.assertFeature(tenantId, 'autoReplies', 'Auto-replies');
     if (name) await this.tenancy.rename(tenantId, name);
     if (Object.keys(profile).length) {
       await this.db.update(businesses).set(profile).where(eq(businesses.tenantId, tenantId));

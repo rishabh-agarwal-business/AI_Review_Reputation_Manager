@@ -19,7 +19,13 @@ export const coreEnvSchema = z.object({
   WEB_URL: z.string().url().default('http://localhost:3000'),
   /** Public URL where the API is reachable (OAuth callbacks, webhooks). */
   API_URL: z.string().url().default('http://localhost:4000'),
-  DATABASE_URL: z.string().min(1),
+  /** Full URL, or leave unset and provide DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/DB_NAME (ECS + RDS secret). */
+  DATABASE_URL: z.string().optional(),
+  DB_HOST: z.string().optional(),
+  DB_PORT: z.string().optional(),
+  DB_USER: z.string().optional(),
+  DB_PASSWORD: z.string().optional(),
+  DB_NAME: z.string().optional(),
   DATABASE_SSL: bool,
   DATABASE_POOL_MAX: z.coerce.number().int().positive().default(10),
   REDIS_URL: z.string().default('redis://localhost:6379'),
@@ -59,6 +65,20 @@ export const coreEnvSchema = z.object({
   AI_MODEL_FAST: z.string().optional(),
   AI_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
 
+  // Razorpay Subscriptions. Unset = billing UI shows plans but checkout is disabled.
+  RAZORPAY_KEY_ID: z.string().optional(),
+  RAZORPAY_KEY_SECRET: z.string().optional(),
+  RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
+  // Seller details printed on GST invoices.
+  BILLING_LEGAL_NAME: z.string().default(''),
+  BILLING_GSTIN: z.string().default(''),
+  /** Two-digit GST state code of the seller, e.g. 05 for Uttarakhand. */
+  BILLING_STATE_CODE: z.string().regex(/^\d{2}$/).default('05'),
+  BILLING_ADDRESS: z.string().default(''),
+  BILLING_SUPPORT_EMAIL: z.string().default(''),
+  GST_RATE_PERCENT: z.coerce.number().min(0).max(28).default(18),
+  INVOICE_PREFIX: z.string().default('INV'),
+
   STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
   STORAGE_LOCAL_DIR: z.string().default('./uploads'),
   AWS_REGION: z.string().default('ap-south-1'),
@@ -68,6 +88,14 @@ export const coreEnvSchema = z.object({
 });
 
 export type CoreEnv = z.infer<typeof coreEnvSchema>;
+
+/** Resolves the Postgres URL from DATABASE_URL or the individual DB_* parts. */
+export function databaseUrl(env: Record<string, string | undefined>): string {
+  if (env.DATABASE_URL) return env.DATABASE_URL;
+  const { DB_HOST, DB_PORT = '5432', DB_USER, DB_PASSWORD = '', DB_NAME = 'postgres' } = env;
+  if (!DB_HOST || !DB_USER) throw new Error('Set DATABASE_URL, or DB_HOST and DB_USER');
+  return `postgres://${encodeURIComponent(DB_USER)}:${encodeURIComponent(DB_PASSWORD)}@${DB_HOST}:${DB_PORT}/${DB_NAME}`;
+}
 
 /** Builds a validate() function for @nestjs/config from any zod schema. */
 export function zodEnvValidator<T extends z.ZodTypeAny>(schema: T) {

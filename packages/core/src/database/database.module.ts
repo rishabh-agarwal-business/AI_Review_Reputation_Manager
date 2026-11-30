@@ -2,6 +2,7 @@ import { DynamicModule, Global, Inject, Logger, Module, OnApplicationShutdown } 
 import { ConfigService } from '@nestjs/config';
 import { drizzle, NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
+import { databaseUrl } from '../config/core-env';
 
 export const DB = Symbol('DB');
 export const PG_POOL = Symbol('PG_POOL');
@@ -34,7 +35,14 @@ export class DatabaseModule implements OnApplicationShutdown {
           inject: [ConfigService],
           useFactory: (config: ConfigService) => {
             const pool = new Pool({
-              connectionString: config.getOrThrow<string>('DATABASE_URL'),
+              connectionString: databaseUrl({
+                DATABASE_URL: config.get('DATABASE_URL'),
+                DB_HOST: config.get('DB_HOST'),
+                DB_PORT: config.get('DB_PORT'),
+                DB_USER: config.get('DB_USER'),
+                DB_PASSWORD: config.get('DB_PASSWORD'),
+                DB_NAME: config.get('DB_NAME'),
+              }),
               max: config.get<number>('DATABASE_POOL_MAX') ?? 10,
               ssl: config.get<boolean>('DATABASE_SSL') ? { rejectUnauthorized: false } : undefined,
             });

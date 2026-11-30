@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { CryptoService, Database, InjectDb, MessagingService, OutboundMessage, tenants } from '@platform/core';
 import type { CreateReviewRequestInput, RequestStatus } from '@platform/shared';
 import { and, desc, eq, gte, inArray, ne, sql } from 'drizzle-orm';
+import { PlanLimits } from '../../billing/plan-limits';
 import { locations, reviewRequests, staff } from '../../db';
 
 const DEDUPE_DAYS = 30;
@@ -29,6 +30,7 @@ export class RequestsService implements OnModuleInit {
     private readonly messaging: MessagingService,
     private readonly crypto: CryptoService,
     private readonly config: ConfigService,
+    private readonly limits: PlanLimits,
   ) {}
 
   onModuleInit() {
@@ -43,6 +45,7 @@ export class RequestsService implements OnModuleInit {
       .where(and(eq(locations.tenantId, tenantId), eq(locations.id, input.locationId)))
       .limit(1);
     if (!loc) throw new NotFoundException('Branch not found');
+    await this.limits.assertCanSendRequest(tenantId);
 
     if (!input.force) {
       const since = new Date(Date.now() - DEDUPE_DAYS * 86_400_000);

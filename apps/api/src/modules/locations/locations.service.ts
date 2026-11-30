@@ -2,11 +2,15 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Database, InjectDb, uniqueSlug } from '@platform/core';
 import type { LocationInput } from '@platform/shared';
 import { and, asc, eq } from 'drizzle-orm';
+import { PlanLimits } from '../../billing/plan-limits';
 import { locations } from '../../db';
 
 @Injectable()
 export class LocationsService {
-  constructor(@InjectDb() private readonly db: Database) {}
+  constructor(
+    @InjectDb() private readonly db: Database,
+    private readonly limits: PlanLimits,
+  ) {}
 
   list(tenantId: string) {
     return this.db.select().from(locations).where(eq(locations.tenantId, tenantId)).orderBy(asc(locations.createdAt));
@@ -23,6 +27,7 @@ export class LocationsService {
   }
 
   async create(tenantId: string, input: LocationInput) {
+    await this.limits.assertCanAddLocation(tenantId);
     const [row] = await this.db
       .insert(locations)
       .values({ tenantId, ...input, slug: uniqueSlug(input.name) })

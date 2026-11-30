@@ -2,6 +2,7 @@ import { BadGatewayException, BadRequestException, Injectable, NotFoundException
 import { AiError, AiRejectedError, Database, InjectDb, tenants } from '@platform/core';
 import type { ReplyLanguage } from '@platform/shared';
 import { and, avg, count, desc, eq, gte, isNotNull, isNull, lte, sql } from 'drizzle-orm';
+import { BillingService } from '@platform/core';
 import { businesses, locations, reviewReplies, reviews } from '../../db';
 import { GbpApiError, GbpClient } from '../google/gbp.client';
 import { GoogleAuthError } from '../google/google-oauth.service';
@@ -25,6 +26,7 @@ export class ReviewsService {
     @InjectDb() private readonly db: Database,
     private readonly writer: ReplyWriter,
     private readonly gbp: GbpClient,
+    private readonly billing: BillingService,
   ) {}
 
   async list(tenantId: string, q: ReviewQuery) {
@@ -102,6 +104,7 @@ export class ReviewsService {
   }
 
   async draft(tenantId: string, reviewId: string, opts: { language?: ReplyLanguage; instructions?: string }) {
+    await this.billing.assertActive(tenantId);
     const review = await this.get(tenantId, reviewId);
     const [biz] = await this.db
       .select({
@@ -150,6 +153,7 @@ export class ReviewsService {
 
   /** Posts a reply to Google. `text` may be the AI draft as-is or edited by the owner. */
   async post(tenantId: string, reviewId: string, text: string, opts: { userId?: string; source: 'app' | 'auto' }) {
+    await this.billing.assertActive(tenantId);
     const review = await this.get(tenantId, reviewId);
     const comment = text.trim();
     if (!comment) throw new BadRequestException('Write a reply first');

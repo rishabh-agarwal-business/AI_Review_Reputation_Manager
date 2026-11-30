@@ -14,9 +14,10 @@ apps/
   web/            Next.js 15 + Tailwind 4 dashboard, public review pages, staff mobile page
 packages/
   core/           @platform/core — reusable Nest modules: config, database, auth, multi-tenancy,
-                  storage, jobs (BullMQ), messaging (WhatsApp + SMS), AI — and from Week 4: billing, admin
+                  storage, jobs (BullMQ), messaging (WhatsApp + SMS), AI, billing (Razorpay + GST), admin
   shared/         @platform/shared — zod schemas and types used by both apps
-infra/            docker-compose for local Postgres + Redis; AWS deploy config
+infra/            docker-compose (local), Dockerfiles, AWS CDK stack for ap-south-1
+docs/             WhatsApp/SMS templates, deploy guide, launch checklist
 ```
 
 ### How a new product reuses the core
@@ -81,11 +82,32 @@ A BullMQ job scheduler syncs every Google-linked branch every `REVIEW_SYNC_MINUT
 recent history without alerting; later syncs stop at the last synced review. New 1–2★ reviews (or reviews
 edited down to 1–2★) trigger a WhatsApp alert to the owner, de-duplicated per review.
 
+## Billing
+
+`BillingModule.forRoot(plans)` (core) gives any product: a free trial created with the tenant, Razorpay
+Subscriptions checkout (UPI AutoPay, cards), webhook-driven status (signature-checked, idempotent), entitlements
+(`billing.entitlements(tenantId)` / `assertActive`), and **GST tax invoices** with gapless numbering per
+financial year and CGST+SGST vs IGST by place of supply. Plans for this product live in
+`apps/api/src/billing/plans.ts` (Starter ₹799, Growth ₹1,499, Multi-branch ₹1,999/location, + GST; yearly =
+2 months free). When a trial or subscription lapses, sending and AI pause but public review pages keep working.
+
+## Admin
+
+`/admin` (platform staff only): MRR, paying/trial counts, business search, extend trial, suspend/reactivate.
+Every action is written to `audit_logs`. Grant access with `npm run admin:grant -w @rrm/api -- email`.
+
+## Deploy
+
+AWS Mumbai via CDK (`infra/aws`): ECS Fargate (web, api, worker) behind one ALB, RDS PostgreSQL, ElastiCache
+Redis, S3 + CloudFront, Secrets Manager. GitHub Actions runs CI on every push and deploys `main` after CI passes.
+Full guide: [docs/deploy.md](docs/deploy.md). Launch steps: [docs/launch-checklist.md](docs/launch-checklist.md).
+
 ## Tests
 
 ```bash
-npm test                      # unit tests (core crypto, AI JSON parsing, reply guardrails)
-DATABASE_URL=… npm test -w @rrm/api   # also runs the review-sync integration test against Postgres
+npm test   # unit tests: crypto, AI JSON parsing, GST math, reply guardrails
+# With DATABASE_URL (migrated) and Redis running, also: review-sync integration,
+# and a full-app test of auth, tenant isolation, trial limits and admin access.
 ```
 
 ## Auth model
@@ -102,4 +124,10 @@ DATABASE_URL=… npm test -w @rrm/api   # also runs the review-sync integration 
 | 1 | Monorepo, core (auth, tenancy, DB, storage), onboarding, branches, staff, Google profile connect | ✅ |
 | 2 | Review requests over WhatsApp/SMS, QR + NFC, rating funnel page, private feedback form | ✅ |
 | 3 | Review inbox sync, AI reply drafts, bad-review alerts | ✅ |
-| 4 | Dashboard, Razorpay billing (trial, GST invoices), admin, AWS deploy | ⏳ |
+| 4 | Dashboard, Razorpay billing (trial, GST invoices), admin, AWS deploy | ✅ |
+
+## Not in the MVP (per roadmap, Phase 2+)
+
+Monthly AI report and owner Q&A, website review widget, Google Pub/Sub instant review notifications,
+plan changes without cancelling, competitor tracking. The data needed for reports (labels, topics, staff
+mentions) is already stored.
