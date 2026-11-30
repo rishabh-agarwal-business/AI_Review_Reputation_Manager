@@ -185,7 +185,7 @@ export function ReviewCard({
                     disabled={busy !== null}
                     onClick={() => draft(v)}
                     aria-pressed={lang === v}
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors ${lang === v ? 'bg-ink text-on-ink' : 'text-slate hover:text-ink'}`}
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors ${lang === v ? 'bg-brand text-on-brand shadow-sm' : 'text-slate hover:text-ink'}`}
                   >
                     {l}
                   </button>

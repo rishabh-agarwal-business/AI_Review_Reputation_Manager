@@ -102,10 +102,15 @@ export default function PrivacyPage() {
         We reply within 30 days.
       </p>
 
-      <h2>Cookies</h2>
+      <h2>Cookies and site statistics</h2>
       <p>
         We use only the cookies needed to keep you signed in and to protect sign-in with Google. Your light or dark theme
         choice is saved in your browser. We do not use advertising or tracking cookies.
+      </p>
+      <p>
+        To understand how people find and use {c.brand}, we count page views and clicks on our own buttons. Each browser gets
+        a random ID kept in its local storage. We record the page, the button, the website or campaign that sent you, your
+        device type and country. We don’t record names, numbers or anything you type, and we don’t share these numbers with anyone.
       </p>
 
       <h2>Children</h2>

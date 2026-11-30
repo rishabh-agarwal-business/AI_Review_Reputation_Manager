@@ -78,13 +78,13 @@ function Funnel({ slug }: { slug: string }) {
   if (!data) return <Centered>Loading…</Centered>;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-5 py-8">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-4 sm:px-6 py-8">
       <header className="flex items-center gap-3">
         {data.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={data.logoUrl} alt="" className="size-12 rounded-[var(--radius-field)] border border-line bg-white object-contain" />
         ) : (
-          <span className="grid size-12 place-items-center rounded-[var(--radius-field)] bg-ink text-xl font-bold text-on-ink" aria-hidden="true">
+          <span className="grid size-12 place-items-center rounded-[var(--radius-field)] bg-brand text-xl font-bold text-on-brand" aria-hidden="true">
             {data.businessName[0]}
           </span>
         )}
@@ -94,7 +94,7 @@ function Funnel({ slug }: { slug: string }) {
         </div>
       </header>
 
-      <section className="mt-14 flex-1" aria-live="polite">
+      <section className="mt-14 flex-1 page-enter" aria-live="polite">
         {step === 'rate' && (
           <>
             <h1 className="text-3xl">
@@ -113,10 +113,15 @@ function Funnel({ slug }: { slug: string }) {
                   onClick={() => rate(v)}
                   className="group grid size-16 place-items-center rounded-full transition-transform active:scale-90"
                 >
-                  <svg viewBox="0 0 24 24" className="size-14" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    className={`size-14 ${v <= rating ? 'pop' : ''}`}
+                    style={v <= rating ? { animationDelay: `${(v - 1) * 45}ms` } : undefined}
+                    aria-hidden="true"
+                  >
                     <path
                       d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"
-                      className={v <= rating ? 'fill-marigold' : 'fill-line group-hover:fill-marigold/40'}
+                      className={`transition-colors duration-200 ${v <= rating ? 'fill-marigold' : 'fill-line group-hover:fill-marigold/40'}`}
                     />
                   </svg>
                 </button>

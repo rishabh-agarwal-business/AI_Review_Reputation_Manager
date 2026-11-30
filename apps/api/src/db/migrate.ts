@@ -8,7 +8,7 @@ import { Pool } from 'pg';
 const LOCK_KEY = 728_301;
 
 /** Runs pending SQL migrations from ./drizzle. Used locally and on API container start (RUN_MIGRATIONS=true). */
-async function main() {
+export async function runMigrations() {
   const pool = new Pool({
     connectionString: databaseUrl(process.env),
     ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
@@ -25,7 +25,9 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (require.main === module) {
+  runMigrations().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

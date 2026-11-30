@@ -33,14 +33,14 @@ const REVIEW_STAR = 'M14 7.4l1.8 3.7 4.1.6-3 2.9.7 4.1-3.6-1.9-3.6 1.9.7-4.1-3-2
 const REPLY_BUBBLE =
   'M26 14.5c5.5 0 10 3.9 10 8.7 0 2.6-1.3 5-3.4 6.6l.9 4.2-4.6-2.5c-.9.2-1.9.3-2.9.3-5.5 0-10-3.9-10-8.6 0-.3 0-.6.1-.9 4.8-.4 8.6-3.5 9.6-7.7.1 0 .2-.1.3-.1z';
 
-/** Logo: the customer's review (gold bubble with a star) and the business's reply (dark bubble). */
+/** Logo: the customer's review (saffron bubble with a star) and the business's reply (indigo bubble). */
 export function LogoIcon({ size = 32, inverted = false }: { size?: number; inverted?: boolean }) {
-  const reply = inverted ? '#ffffff' : 'var(--color-ink)';
-  const lines = inverted ? '#16213e' : 'var(--color-on-ink)';
+  const reply = inverted ? '#ffffff' : 'var(--color-brand)';
+  const lines = inverted ? '#1e1b4b' : '#ffffff';
   return (
     <svg width={(size * 38) / 36} height={size} viewBox="0 0 38 36" aria-hidden="true">
       <path d={REVIEW_BUBBLE} fill="var(--color-marigold)" />
-      <path d={REVIEW_STAR} fill="#16213e" />
+      <path d={REVIEW_STAR} fill="#1e1b4b" />
       <path d={REPLY_BUBBLE} fill={reply} />
       <path d="M21.5 23h9M21.5 26.5h6" stroke={lines} strokeWidth={1.8} strokeLinecap="round" />
     </svg>
@@ -53,7 +53,7 @@ export function Mark({ className = '', inverted = false }: { className?: string;
       <LogoIcon inverted={inverted} />
       <span className="text-xl leading-none tracking-tight" aria-hidden="true">
         <span className="font-bold">Rating</span>
-        <span className={`font-semibold ${inverted ? 'text-white/70' : 'text-slate'}`}>Badhao</span>
+        <span className={`font-semibold ${inverted ? 'text-white/70' : 'text-brand-ink'}`}>Badhao</span>
       </span>
     </span>
   );

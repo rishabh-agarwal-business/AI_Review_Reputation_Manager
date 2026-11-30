@@ -81,7 +81,7 @@ export default function BillingPage() {
         name: 'Rating Badhao',
         description: `${plan.name} plan (${interval})`,
         prefill: { email: data!.profile.email, name: data!.profile.legalName },
-        theme: { color: '#16213e' },
+        theme: { color: '#4f46e5' },
         handler: async (resp: Record<string, string>) => {
           try {
             await api('/billing/verify', { body: resp });
@@ -121,7 +121,7 @@ export default function BillingPage() {
       <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
       <div>
         <h1 className="text-3xl">Billing</h1>
-        <div className="panel mt-6 p-5">
+        <div className="panel mt-6 p-4 sm:p-5">
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-xl font-bold">{e.planName}</p>
             {e.trial ? (
@@ -170,7 +170,7 @@ export default function BillingPage() {
                   key={i}
                   aria-pressed={interval === i}
                   onClick={() => setInterval(i)}
-                  className={`rounded-full px-3 py-1 text-sm font-semibold ${interval === i ? 'bg-ink text-on-ink' : 'border border-line bg-card text-slate'}`}
+                  className={`rounded-full px-3 py-1 text-sm font-semibold ${interval === i ? 'bg-brand text-on-brand shadow-sm' : 'border border-line bg-card text-slate'}`}
                 >
                   {i === 'monthly' ? 'Monthly' : 'Yearly, 2 months free'}
                 </button>
@@ -182,7 +182,7 @@ export default function BillingPage() {
             {data.plans.map((p) => {
               const price = interval === 'monthly' ? p.monthly : p.yearly;
               return (
-                <article key={p.key} className={`panel flex flex-col p-5 ${p.key === 'growth' ? 'border-2 border-ink' : ''}`}>
+                <article key={p.key} className={`panel flex flex-col p-4 sm:p-5 ${p.key === 'growth' ? 'border-2 border-brand shadow-[var(--shadow-lift)]' : ''}`}>
                   <h3 className="text-lg">{p.name}</h3>
                   <p className="mt-2">
                     <span className="text-3xl font-bold tabular-nums">{rupees(price)}</span>

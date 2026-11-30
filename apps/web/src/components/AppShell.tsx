@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import useSWR from 'swr';
 import { Mark } from '@/components/Stars';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { fetcher } from '@/lib/api';
+import { api, fetcher } from '@/lib/api';
 import { useSession } from '@/lib/session';
 
 const ICONS = {
@@ -20,6 +20,7 @@ const ICONS = {
   card: 'M3 6h18v12H3zM3 10h18',
   dots: 'M5 12h.01M12 12h.01M19 12h.01',
   report: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  shield: 'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4',
 };
 
 export interface NavItem {
@@ -63,70 +64,119 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isActive = (href: string) => (href === '/dashboard' ? path === href : path.startsWith(href));
 
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[232px_1fr] print:block">
-      <aside className="hidden print:!hidden border-r border-line bg-card md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:overflow-y-auto md:px-4 md:py-6">
-        <Mark className="px-2" />
-        <p className="mt-6 truncate px-2 text-sm text-slate" title={tenant?.tenantName}>
-          {tenant?.tenantName}
-        </p>
-        <nav className="mt-3 flex flex-col gap-0.5" aria-label="Main">
-          {NAV.map((n) => (
-            <Link
-              key={n.href}
-              href={n.href}
-              aria-current={isActive(n.href) ? 'page' : undefined}
-              className={`flex items-center gap-3 rounded-[var(--radius-field)] px-2 py-2 ${
-                isActive(n.href) ? 'bg-paper font-semibold text-ink' : 'text-slate hover:text-ink'
-              }`}
-            >
-              <Icon d={n.icon} />
-              {n.label}
-            </Link>
-          ))}
+    <div className="min-h-dvh md:grid md:grid-cols-[248px_1fr] print:block">
+      <aside className="hidden print:!hidden border-r border-line bg-card md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:overflow-y-auto md:px-3 md:py-5">
+        <Mark className="px-3" />
+        <div className="mx-1 mt-5 rounded-[var(--radius-field)] bg-paper px-3 py-2.5">
+          <p className="text-xs text-slate">Business</p>
+          <p className="truncate font-semibold" title={tenant?.tenantName}>
+            {tenant?.tenantName}
+          </p>
+        </div>
+        <nav className="mt-4 flex flex-col gap-0.5" aria-label="Main">
+          {NAV.map((n) => {
+            const active = isActive(n.href);
+            return (
+              <Link
+                key={n.href}
+                href={n.href}
+                aria-current={active ? 'page' : undefined}
+                className={`relative flex items-center gap-3 rounded-[var(--radius-field)] px-3 py-2 transition-colors duration-150 ${
+                  active ? 'bg-brand-soft font-semibold text-brand-ink' : 'text-slate hover:bg-paper hover:text-ink'
+                }`}
+              >
+                {active && <span className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-brand" aria-hidden="true" />}
+                <Icon d={n.icon} />
+                {n.label}
+              </Link>
+            );
+          })}
         </nav>
-        <div className="mt-auto px-2 text-sm">
+        <div className="mt-auto space-y-3 px-1 text-sm">
           {me.user.isPlatformAdmin && (
-            <Link href="/admin" className="mb-3 block text-slate underline underline-offset-4 hover:text-ink">
-              Platform admin
+            <Link href="/admin" className="flex items-center gap-2 rounded-[var(--radius-field)] border border-brand/25 bg-brand-soft px-3 py-2 font-semibold text-brand-ink hover:border-brand/50">
+              <Icon d={ICONS.shield} />
+              Admin console
             </Link>
           )}
-          <div className="mb-4 flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 px-2">
             <span className="text-slate">Theme</span>
             <ThemeToggle />
           </div>
-          <p className="truncate font-semibold">{me.user.name}</p>
-          <button className="text-slate underline underline-offset-4 hover:text-ink" onClick={logout}>
-            Sign out
-          </button>
+          <div className="flex items-center gap-3 rounded-[var(--radius-field)] px-2 py-2">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold text-on-brand" aria-hidden="true">
+              {me.user.name.trim().charAt(0).toUpperCase()}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate font-semibold">{me.user.name}</p>
+              <button className="text-slate underline-offset-4 hover:text-ink hover:underline" onClick={logout}>
+                Sign out
+              </button>
+            </div>
+          </div>
         </div>
       </aside>
 
-      <header className="flex items-center justify-between gap-3 border-b border-line bg-card px-4 py-3 md:hidden print:hidden">
-        <Mark />
-        <p className="min-w-0 truncate text-sm text-slate" title={tenant?.tenantName}>
-          {tenant?.tenantName}
-        </p>
-      </header>
+      <div className="min-w-0">
+        {tenant?.support && <SupportBanner name={tenant.tenantName} />}
+        <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-card/90 px-3.5 py-2.5 backdrop-blur md:hidden print:hidden">
+          <Mark />
+          <p className="min-w-0 truncate text-sm font-semibold text-slate" title={tenant?.tenantName}>
+            {tenant?.tenantName}
+          </p>
+        </header>
 
-      <main className="px-4 pt-6 pb-28 sm:px-8 md:pb-10">
-        <TrialBanner e={billing?.entitlements} />
-        {children}
-      </main>
+        <main className="mx-auto max-w-6xl px-3.5 pt-5 pb-28 sm:px-6 md:pt-8 md:pb-12 lg:px-10">
+          <TrialBanner e={billing?.entitlements} />
+          <div key={path} className="page-enter">
+            {children}
+          </div>
+        </main>
+      </div>
 
       <nav style={{ gridTemplateColumns: `repeat(${MOBILE_NAV.length}, 1fr)` }}
-        className="fixed inset-x-0 bottom-0 z-10 grid print:hidden border-t border-line bg-card pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Main">
-        {MOBILE_NAV.map((n) => (
-          <Link
-            key={n.href}
-            href={n.href}
-            aria-current={isActive(n.href) ? 'page' : undefined}
-            className={`flex flex-col items-center gap-0.5 py-2 text-xs ${isActive(n.href) ? 'font-semibold text-ink' : 'text-slate'}`}
-          >
-            <Icon d={n.icon} />
-            {n.label}
-          </Link>
-        ))}
+        className="fixed inset-x-0 bottom-0 z-20 grid print:hidden border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden" aria-label="Main">
+        {MOBILE_NAV.map((n) => {
+          const active = isActive(n.href);
+          return (
+            <Link
+              key={n.href}
+              href={n.href}
+              aria-current={active ? 'page' : undefined}
+              className={`relative flex flex-col items-center gap-0.5 pt-2 pb-1.5 text-[11px] transition-colors ${active ? 'font-semibold text-brand-ink' : 'text-slate'}`}
+            >
+              <span
+                className={`absolute top-0 h-[3px] w-8 rounded-b-full bg-brand transition-transform duration-300 ${active ? 'scale-x-100' : 'scale-x-0'}`}
+                aria-hidden="true"
+              />
+              <span className={`grid h-7 w-12 place-items-center rounded-full transition-colors duration-200 ${active ? 'bg-brand-soft' : ''}`}>
+                <Icon d={n.icon} />
+              </span>
+              {n.label}
+            </Link>
+          );
+        })}
       </nav>
+    </div>
+  );
+}
+
+/** A platform admin is inside someone else's business: make that impossible to miss, with a way out. */
+function SupportBanner({ name }: { name: string }) {
+  const [busy, setBusy] = useState(false);
+  async function leave() {
+    setBusy(true);
+    await api('/auth/leave-support', { method: 'POST' }).catch(() => undefined);
+    window.location.assign('/admin/businesses');
+  }
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 bg-marigold px-3.5 py-2 text-sm font-semibold text-[#1a1206] print:hidden sm:px-6" role="status">
+      <span className="min-w-0">
+        Support access: you are inside <span className="underline underline-offset-2">{name}</span> as platform admin. Everything you do is real.
+      </span>
+      <button className="rounded-full bg-[#1a1206] px-3 py-1 text-xs font-bold text-white" onClick={leave} disabled={busy}>
+        {busy ? 'Leaving…' : 'Back to admin'}
+      </button>
     </div>
   );
 }

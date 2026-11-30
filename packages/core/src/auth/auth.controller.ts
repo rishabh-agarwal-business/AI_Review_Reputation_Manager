@@ -139,6 +139,13 @@ export class AuthController {
     const sid = await this.auth.sessionIdFromAccess(accessTokenFrom(req));
     return this.cookies.issue(res, await this.auth.switchTenant(sid, user.userId, body.tenantId));
   }
+
+  @HttpCode(200)
+  @Post('leave-support')
+  async leaveSupport(@CurrentUser() user: AuthUser, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const sid = await this.auth.sessionIdFromAccess(accessTokenFrom(req));
+    return this.cookies.issue(res, await this.auth.leaveSupport(sid, user.userId));
+  }
 }
 
 export function clientInfo(req: Request): ClientInfo {

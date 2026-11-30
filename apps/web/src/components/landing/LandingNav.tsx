@@ -35,7 +35,7 @@ export function LandingNav() {
         solid || open ? 'border-b border-white/10 bg-night/95 backdrop-blur' : 'bg-transparent'
       }`}
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 py-3.5">
         <Link href="/" aria-label="Rating Badhao home">
           <Mark inverted />
         </Link>
@@ -51,15 +51,15 @@ export function LandingNav() {
             <ThemeToggle variant="inverted" />
           </div>
           {signedIn ? (
-            <Link href="/dashboard" className="btn bg-marigold py-2 text-[#16213e] hover:bg-[#f2b53a]">
+            <Link href="/dashboard" className="btn bg-marigold py-2 text-[#1a1206] hover:bg-[#fbbf24]">
               Dashboard
             </Link>
           ) : (
             <>
-              <Link href="/login" className="btn hidden px-3 py-2 text-white/85 hover:text-white sm:inline-flex">
+              <Link href="/login" data-track="nav_sign_in" className="btn hidden px-3 py-2 text-white/85 hover:text-white sm:inline-flex">
                 Sign in
               </Link>
-              <Link href="/signup" className="btn bg-marigold px-3 py-2 text-[#16213e] hover:bg-[#f2b53a] sm:px-4">
+              <Link href="/signup" data-track="nav_trial" className="btn bg-marigold px-3 py-2 text-[#1a1206] hover:bg-[#fbbf24] sm:px-4">
                 <span className="sm:hidden">Free trial</span>
                 <span className="hidden sm:inline">Start free trial</span>
               </Link>
@@ -79,7 +79,7 @@ export function LandingNav() {
         </div>
       </div>
       {open && (
-        <nav id="mobile-sections" className="border-t border-white/10 px-5 pb-4 md:hidden" aria-label="Sections">
+        <nav id="mobile-sections" className="border-t border-white/10 px-4 sm:px-6 pb-4 md:hidden" aria-label="Sections">
           {LINKS.map(([href, label]) => (
             <a key={href} href={href} onClick={() => setOpen(false)} className="block py-2.5 text-white/85">
               {label}

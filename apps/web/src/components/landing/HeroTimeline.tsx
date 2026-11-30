@@ -38,7 +38,7 @@ const DOT: Record<Event['kind'], string> = {
   whatsapp: 'bg-leaf',
   rating: 'bg-marigold',
   google: 'bg-[#4a64b0]',
-  ai: 'bg-ink',
+  ai: 'bg-brand',
 };
 
 const FINAL = EVENTS.length + 1; // last phase: reply posted
@@ -105,7 +105,7 @@ export function HeroTimeline() {
                     <p className="text-sm leading-snug">{e.body}</p>
                     <span
                       className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors duration-300 ${
-                        posted ? 'bg-leaf-soft text-leaf' : 'bg-ink text-on-ink'
+                        posted ? 'bg-leaf-soft text-leaf' : 'bg-brand text-on-brand shadow-sm'
                       }`}
                       aria-live="polite"
                     >

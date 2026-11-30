@@ -61,9 +61,14 @@ export class AuthGuard implements CanActivate {
     if (!needsTenant) return true;
 
     if (!payload.tid) throw new ForbiddenException('No active business selected');
-    const membership = await this.tenancy.getMembership(payload.tid, payload.sub);
+    let membership = await this.tenancy.getMembership(payload.tid, payload.sub);
+    if (!membership && payload.pa) {
+      // Platform staff on support access act as the owner, even on suspended businesses.
+      const t = await this.tenancy.getTenant(payload.tid);
+      if (t) membership = { role: 'owner', tenantStatus: 'active', tenantName: t.name };
+    }
     if (!membership) throw new ForbiddenException('You are not a member of this business');
-    if (membership.tenantStatus !== 'active') throw new ForbiddenException('This account is suspended');
+    if (membership.tenantStatus !== 'active' && !payload.pa) throw new ForbiddenException('This account is suspended');
     if (roles?.length && !roles.includes(membership.role)) throw new ForbiddenException('Insufficient role');
 
     req.user.role = membership.role;

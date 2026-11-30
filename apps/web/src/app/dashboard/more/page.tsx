@@ -9,20 +9,21 @@ import { useSession } from '@/lib/session';
 export default function MorePage() {
   const { me, logout } = useSession();
   return (
-    <div className="max-w-md">
+    <div className="max-w-xl">
       <h1 className="text-3xl">More</h1>
       <ul className="panel mt-6 divide-y divide-line">
         {NAV.filter((n) => !n.mobile).map((n) => (
           <li key={n.href}>
-            <Link href={n.href} className="block p-4 font-semibold hover:bg-paper">
+            <Link href={n.href} className="flex items-center justify-between p-4 font-semibold transition-colors hover:bg-paper">
               {n.label}
+              <span className="text-brand-ink" aria-hidden="true">›</span>
             </Link>
           </li>
         ))}
         {me.user.isPlatformAdmin && (
           <li>
-            <Link href="/admin" className="block p-4 font-semibold hover:bg-paper">
-              Platform admin
+            <Link href="/admin" className="flex items-center justify-between p-4 font-semibold text-brand-ink transition-colors hover:bg-paper">
+              Admin console
             </Link>
           </li>
         )}

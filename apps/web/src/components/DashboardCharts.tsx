@@ -3,14 +3,14 @@
 import { useState } from 'react';
 
 // Same validated palette as WeeklyChart: blue = requests/volume, amber = ratings.
-const BLUE = '#4a64b0';
-const AMBER = '#b97d0a';
+const BLUE = 'var(--chart-1)';
+const AMBER = 'var(--chart-2)';
 const fmtWeek = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
 /** Card wrapper: title, one line on how to read the chart, then the chart. */
 export function ChartCard({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
   return (
-    <section className="panel flex flex-col p-5">
+    <section className="panel flex flex-col p-4 sm:p-5">
       <h2 className="text-lg">{title}</h2>
       <p className="text-sm text-slate">{hint}</p>
       <div className="mt-4 flex-1">{children}</div>
@@ -49,9 +49,9 @@ export function RatingTrend({ data }: { data: { week: string; avgRating: number 
           </g>
         ))}
         {segments.map((pts) => (
-          <polyline key={pts} points={pts} fill="none" stroke={AMBER} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+          <polyline key={pts} className="line-draw" pathLength={2000} points={pts} fill="none" stroke={AMBER} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
         ))}
-        {points.map((p) => p && <circle key={p.i} cx={p.x} cy={p.y} r={4} fill={AMBER} stroke="#fff" strokeWidth={2} />)}
+        {points.map((p) => p && <circle key={p.i} cx={p.x} cy={p.y} r={4} fill={AMBER} stroke="var(--color-card)" strokeWidth={2} />)}
         {data.map((d, i) => (
           <g key={d.week}>
             <rect
@@ -97,7 +97,7 @@ export function StarBreakdown({ data }: { data: { stars: number; count: number }
         <li key={d.stars} className="grid grid-cols-[2.5rem_1fr_5.5rem] items-center gap-3 text-sm">
           <span className="font-semibold tabular-nums">{d.stars}★</span>
           <span className="h-3 overflow-hidden rounded-r bg-paper" aria-hidden="true">
-            <span className="block h-full rounded-r" style={{ width: `${max ? (d.count / max) * 100 : 0}%`, background: AMBER }} />
+            <span className="bar-grow block h-full rounded-r" style={{ width: `${max ? (d.count / max) * 100 : 0}%`, background: AMBER }} />
           </span>
           <span className="text-right tabular-nums text-slate">
             {d.count} {total > 0 && <span className="text-xs">({Math.round((d.count / total) * 100)}%)</span>}
@@ -128,7 +128,7 @@ export function FunnelBars({ steps }: { steps: { label: string; value: number }[
               </span>
             </div>
             <span className="mt-1 block h-3 overflow-hidden rounded-r bg-paper" aria-hidden="true">
-              <span className="block h-full rounded-r" style={{ width: `${first ? (s.value / first) * 100 : 0}%`, background: BLUE }} />
+              <span className="bar-grow block h-full rounded-r" style={{ width: `${first ? (s.value / first) * 100 : 0}%`, background: BLUE }} />
             </span>
           </li>
         );

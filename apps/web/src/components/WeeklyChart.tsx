@@ -10,8 +10,8 @@ interface Point {
 
 // Validated two-series palette (dataviz validator: lightness, chroma, CVD and contrast all pass on white).
 const SERIES = [
-  { key: 'requests', label: 'Requests sent', color: '#4a64b0' },
-  { key: 'reviews', label: 'Google reviews received', color: '#b97d0a' },
+  { key: 'requests', label: 'Requests sent', color: 'var(--chart-1)' },
+  { key: 'reviews', label: 'Google reviews received', color: 'var(--chart-2)' },
 ] as const;
 
 const fmtWeek = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
@@ -86,7 +86,7 @@ export function WeeklyChart({ data }: { data: Point[] }) {
                     const v = d[s.key];
                     const x = cx + (j === 0 ? -barW - 1 : 1);
                     const h = y(0) - y(v);
-                    return v > 0 ? <path key={s.key} d={roundedTop(x, y(v), barW, h, Math.min(4, h))} fill={s.color} /> : null;
+                    return v > 0 ? <path key={s.key} className="col-grow" style={{ animationDelay: `${i * 25}ms` }} d={roundedTop(x, y(v), barW, h, Math.min(4, h))} fill={s.color} /> : null;
                   })}
                   {(i % 2 === data.length % 2 || data.length <= 6) && (
                     <text x={cx} y={H - 8} textAnchor="middle" fontSize={11} fill="var(--color-slate)">

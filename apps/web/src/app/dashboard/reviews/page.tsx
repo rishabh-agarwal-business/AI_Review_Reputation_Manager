@@ -159,7 +159,7 @@ function Inbox() {
                 aria-selected={status === s.key}
                 onClick={() => setStatus(s.key)}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
-                  status === s.key ? 'bg-ink text-on-ink' : 'text-slate hover:text-ink'
+                  status === s.key ? 'bg-brand text-on-brand shadow-sm' : 'text-slate hover:text-ink'
                 }`}
               >
                 {s.label}
@@ -214,7 +214,7 @@ function Inbox() {
 
       <div className={`mt-5 space-y-4 transition-opacity ${isLoading && data ? 'opacity-60' : ''}`} aria-busy={isLoading}>
         {!data ? (
-          [0, 1, 2].map((i) => <div key={i} className="panel h-36 animate-pulse" />)
+          [0, 1, 2].map((i) => <div key={i} className="skeleton h-36" />)
         ) : data.items.length === 0 ? (
           <Empty status={status} filtered={filtered} hasAny={(summary?.total ?? 0) > 0} onClear={clearFilters} />
         ) : (

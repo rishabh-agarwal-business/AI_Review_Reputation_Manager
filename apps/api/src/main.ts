@@ -9,6 +9,11 @@ import { AppModule } from './app.module';
 
 async function bootstrap() {
   const json = process.env.NODE_ENV === 'production';
+  // In development, apply new migrations on every start so a pulled schema change never breaks local pages.
+  if (process.env.NODE_ENV !== 'production' && process.env.RUN_MIGRATIONS !== 'false') {
+    const { runMigrations } = await import('./db/migrate');
+    await runMigrations();
+  }
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     // rawBody is needed to verify webhook signatures (Razorpay, Meta).
     rawBody: true,

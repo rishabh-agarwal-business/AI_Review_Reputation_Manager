@@ -5,7 +5,7 @@ import type { LoginInput, MeResponse, SignupInput } from '@platform/shared';
 import * as argon2 from 'argon2';
 import { and, eq, isNull } from 'drizzle-orm';
 import { CryptoService } from '../crypto/crypto.service';
-import { Database, InjectDb, sessions, users } from '../database';
+import { auditLogs, Database, InjectDb, sessions, tenants, users } from '../database';
 import { TenancyService } from '../tenancy/tenancy.service';
 import type { AccessTokenPayload } from './auth.guard';
 
@@ -25,6 +25,8 @@ const RESET_TTL_SECONDS = 30 * 60;
 
 /** A refresh token reused within this window is treated as a benign race between tabs, not theft. */
 const REUSE_GRACE_MS = 30_000;
+
+const BLOCKED_MESSAGE = 'This account has been blocked. Write to support if you think this is a mistake.';
 
 @Injectable()
 export class AuthService {
@@ -56,6 +58,7 @@ export class AuthService {
     const [user] = await this.db.select().from(users).where(eq(users.email, input.email)).limit(1);
     const ok = await argon2.verify(user?.passwordHash ?? (await this.dummyHash), input.password).catch(() => false);
     if (!user || !ok) throw new UnauthorizedException('Wrong email or password');
+    if (user.blockedAt) throw new ForbiddenException(BLOCKED_MESSAGE);
 
     await this.db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
     const [first] = await this.tenancy.listMemberships(user.id);
@@ -81,6 +84,7 @@ export class AuthService {
       else isNew = true;
     }
     if (!user) throw new UnauthorizedException();
+    if (user.blockedAt) throw new ForbiddenException(BLOCKED_MESSAGE);
 
     await this.db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
     const [first] = await this.tenancy.listMemberships(user.id);
@@ -108,6 +112,7 @@ export class AuthService {
     if (!data || data.p !== 'pwreset') throw invalid();
     const [user] = await this.db.select().from(users).where(eq(users.id, data.uid)).limit(1);
     if (!user || this.crypto.sha256(user.passwordHash).slice(0, 24) !== data.fp) throw invalid();
+    if (user.blockedAt) throw new ForbiddenException(BLOCKED_MESSAGE);
 
     const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
     await this.db.update(users).set({ passwordHash, lastLoginAt: new Date() }).where(eq(users.id, user.id));
@@ -135,11 +140,13 @@ export class AuthService {
     if (session.expiresAt < new Date()) throw new UnauthorizedException('Session expired');
 
     const [user] = await this.db.select().from(users).where(eq(users.id, session.userId)).limit(1);
-    if (!user) throw new UnauthorizedException();
+    if (!user || user.blockedAt) throw new UnauthorizedException();
 
-    // Drop the active tenant if the membership was removed meanwhile.
+    // Drop the active tenant if the membership was removed meanwhile (platform staff keep support access).
     let tenantId = session.activeTenantId;
-    if (tenantId && !(await this.tenancy.getMembership(tenantId, user.id))) tenantId = null;
+    if (tenantId && !(await this.tenancy.getMembership(tenantId, user.id)) && !(user.isPlatformAdmin && (await this.tenancy.getTenant(tenantId)))) {
+      tenantId = null;
+    }
 
     await this.db.update(sessions).set({ revokedAt: new Date() }).where(eq(sessions.id, session.id));
     return this.startSession(user.id, tenantId, user.isPlatformAdmin, client);
@@ -160,25 +167,50 @@ export class AuthService {
       .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)));
   }
 
-  /** Makes `tenantId` the active tenant for this session and returns a fresh access token. */
+  /**
+   * Makes `tenantId` the active tenant for this session and returns a fresh access token.
+   * Platform staff may open any business (support access); that is audit-logged.
+   */
   async switchTenant(sessionId: string, userId: string, tenantId: string): Promise<IssuedTokens> {
+    const [user] = await this.db.select().from(users).where(eq(users.id, userId)).limit(1);
+    if (!user) throw new UnauthorizedException();
     const membership = await this.tenancy.getMembership(tenantId, userId);
-    if (!membership) throw new ForbiddenException('You are not a member of this business');
+    if (!membership) {
+      if (!user.isPlatformAdmin || !(await this.tenancy.getTenant(tenantId))) throw new ForbiddenException('You are not a member of this business');
+      await this.db.insert(auditLogs).values({ actorUserId: userId, tenantId, action: 'support.enter' });
+    }
     const [session] = await this.db
       .update(sessions)
       .set({ activeTenantId: tenantId })
       .where(and(eq(sessions.id, sessionId), eq(sessions.userId, userId), isNull(sessions.revokedAt)))
       .returning();
     if (!session) throw new UnauthorizedException();
+    const accessToken = await this.signAccess({ sub: userId, sid: sessionId, tid: tenantId, pa: user.isPlatformAdmin });
+    return { accessToken, sessionId };
+  }
+
+  /** Leaves support access: back to the admin's own first business, or none. */
+  async leaveSupport(sessionId: string, userId: string): Promise<IssuedTokens> {
+    const [first] = await this.tenancy.listMemberships(userId);
+    const [session] = await this.db
+      .update(sessions)
+      .set({ activeTenantId: first?.tenantId ?? null })
+      .where(and(eq(sessions.id, sessionId), eq(sessions.userId, userId), isNull(sessions.revokedAt)))
+      .returning();
+    if (!session) throw new UnauthorizedException();
     const [user] = await this.db.select().from(users).where(eq(users.id, userId)).limit(1);
-    const accessToken = await this.signAccess({ sub: userId, sid: sessionId, tid: tenantId, pa: !!user?.isPlatformAdmin });
+    const accessToken = await this.signAccess({ sub: userId, sid: sessionId, tid: first?.tenantId ?? null, pa: !!user?.isPlatformAdmin });
     return { accessToken, sessionId };
   }
 
   async me(userId: string, activeTenantId: string | null): Promise<MeResponse> {
     const [user] = await this.db.select().from(users).where(eq(users.id, userId)).limit(1);
     if (!user) throw new UnauthorizedException();
-    const memberships = await this.tenancy.listMemberships(userId);
+    const memberships: MeResponse['memberships'] = await this.tenancy.listMemberships(userId);
+    if (activeTenantId && user.isPlatformAdmin && !memberships.some((m) => m.tenantId === activeTenantId)) {
+      const [t] = await this.db.select({ name: tenants.name }).from(tenants).where(eq(tenants.id, activeTenantId)).limit(1);
+      if (t) memberships.push({ tenantId: activeTenantId, tenantName: t.name, role: 'owner', support: true });
+    }
     return {
       user: { id: user.id, name: user.name, email: user.email, isPlatformAdmin: user.isPlatformAdmin },
       activeTenantId: memberships.some((m) => m.tenantId === activeTenantId) ? activeTenantId : null,

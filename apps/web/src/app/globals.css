@@ -1,27 +1,44 @@
 @import 'tailwindcss';
 
+/* `dark:` follows the app's own theme switch, not only the OS setting. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 @theme {
   --font-sans: 'Mukta', ui-sans-serif, system-ui, sans-serif;
 
-  --color-ink: #16213e;
-  --color-ink-soft: #2b3757;
+  --color-ink: #15173a;
+  --color-ink-soft: #3a3d63;
   --color-on-ink: #ffffff;
-  --color-paper: #f6f7f9;
+  --color-brand: #4f46e5;
+  --color-brand-strong: #4338ca;
+  --color-brand-ink: #4338ca;
+  --color-brand-soft: #eef0ff;
+  --color-on-brand: #ffffff;
+  --color-paper: #f5f6fb;
   --color-card: #ffffff;
-  --color-line: #e2e5eb;
-  --color-slate: #5b6478;
-  --color-marigold: #e8a317;
-  --color-marigold-soft: #fdf3dc;
-  --color-leaf: #1e7a55;
-  --color-leaf-soft: #e3f2eb;
-  --color-chilli: #c23b2e;
-  --color-chilli-soft: #fbe7e4;
-  --color-night: #16213e;
+  --color-line: #e6e8f2;
+  --color-slate: #5e6483;
+  --color-marigold: #f59e0b;
+  --color-marigold-soft: #fff4db;
+  --color-leaf: #059669;
+  --color-leaf-soft: #e3f7ef;
+  --color-chilli: #e11d48;
+  --color-chilli-soft: #ffe8ee;
+  --color-night: #1e1b4b;
 
-  --radius-field: 0.5rem;
-  --radius-panel: 0.875rem;
+  --radius-field: 0.625rem;
+  --radius-panel: 1rem;
 }
 
+:root {
+  /* Chart series: indigo for volume, saffron for ratings. Checked for contrast on both themes. */
+  --chart-1: #6366f1;
+  --chart-2: #d97706;
+  --chart-3: #059669;
+  --chart-4: #e11d48;
+  --shadow-card: 0 1px 2px rgb(21 23 58 / 0.04), 0 8px 24px -12px rgb(79 70 229 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(21 23 58 / 0.05), 0 18px 40px -16px rgb(79 70 229 / 0.35);
+}
 
 /*
  * Dark theme. Every colour utility reads these variables, so flipping them re-themes the whole app.
@@ -29,65 +46,189 @@
  */
 [data-theme='dark'] {
   color-scheme: dark;
-  --color-ink: #e8ecf5;
-  --color-ink-soft: #c5cde0;
-  --color-on-ink: #0b1120;
-  --color-paper: #0b1120;
-  --color-card: #131b2f;
-  --color-line: #26314d;
-  --color-slate: #97a3bc;
-  --color-marigold: #f2b53a;
-  --color-marigold-soft: #3a2a14;
-  --color-leaf: #46c592;
-  --color-leaf-soft: #0f2d22;
-  --color-chilli: #f2776a;
-  --color-chilli-soft: #3b1814;
-  --color-night: #0f1730;
+  --chart-1: #818cf8;
+  --chart-2: #fbbf24;
+  --chart-3: #34d399;
+  --chart-4: #fb7185;
+  --color-ink: #e9eaf7;
+  --color-ink-soft: #c3c6e0;
+  --color-on-ink: #0d0f1c;
+  --color-brand: #5b57f0;
+  --color-brand-strong: #6e6bf5;
+  --color-brand-ink: #a5b4fc;
+  --color-brand-soft: #1f2147;
+  --color-on-brand: #ffffff;
+  --color-paper: #0d0f1c;
+  --color-card: #161a2e;
+  --color-line: #272c48;
+  --color-slate: #9a9ec0;
+  --color-marigold: #fbbf24;
+  --color-marigold-soft: #3a2c0e;
+  --color-leaf: #34d399;
+  --color-leaf-soft: #0e2a22;
+  --color-chilli: #fb7185;
+  --color-chilli-soft: #3a1320;
+  --color-night: #0b0a24;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-lift: 0 12px 32px -12px rgb(0 0 0 / 0.6);
 }
 
 /* Things that must stay light: printed QR cards, GST invoices, light mockups inside dark sections. */
 .theme-light {
   color-scheme: light;
-  --color-ink: #16213e;
-  --color-ink-soft: #2b3757;
+  --color-ink: #15173a;
+  --color-ink-soft: #3a3d63;
   --color-on-ink: #ffffff;
-  --color-paper: #f6f7f9;
+  --color-brand: #4f46e5;
+  --color-brand-strong: #4338ca;
+  --color-brand-ink: #4338ca;
+  --color-brand-soft: #eef0ff;
+  --color-on-brand: #ffffff;
+  --color-paper: #f5f6fb;
   --color-card: #ffffff;
-  --color-line: #e2e5eb;
-  --color-slate: #5b6478;
-  --color-marigold: #e8a317;
-  --color-marigold-soft: #fdf3dc;
-  --color-leaf: #1e7a55;
-  --color-leaf-soft: #e3f2eb;
-  --color-chilli: #c23b2e;
-  --color-chilli-soft: #fbe7e4;
-  --color-night: #16213e;
+  --color-line: #e6e8f2;
+  --color-slate: #5e6483;
+  --color-marigold: #f59e0b;
+  --color-marigold-soft: #fff4db;
+  --color-leaf: #059669;
+  --color-leaf-soft: #e3f7ef;
+  --color-chilli: #e11d48;
+  --color-chilli-soft: #ffe8ee;
+  --color-night: #1e1b4b;
+  --shadow-card: 0 1px 2px rgb(21 23 58 / 0.04), 0 8px 24px -12px rgb(79 70 229 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(21 23 58 / 0.05), 0 18px 40px -16px rgb(79 70 229 / 0.35);
   color: var(--color-ink);
 }
 
 @media print {
   [data-theme='dark'] {
     color-scheme: light;
-  --color-ink: #16213e;
-  --color-ink-soft: #2b3757;
+  --color-ink: #15173a;
+  --color-ink-soft: #3a3d63;
   --color-on-ink: #ffffff;
-  --color-paper: #f6f7f9;
+  --color-brand: #4f46e5;
+  --color-brand-strong: #4338ca;
+  --color-brand-ink: #4338ca;
+  --color-brand-soft: #eef0ff;
+  --color-on-brand: #ffffff;
+  --color-paper: #f5f6fb;
   --color-card: #ffffff;
-  --color-line: #e2e5eb;
-  --color-slate: #5b6478;
-  --color-marigold: #e8a317;
-  --color-marigold-soft: #fdf3dc;
-  --color-leaf: #1e7a55;
-  --color-leaf-soft: #e3f2eb;
-  --color-chilli: #c23b2e;
-  --color-chilli-soft: #fbe7e4;
-  --color-night: #16213e;
+  --color-line: #e6e8f2;
+  --color-slate: #5e6483;
+  --color-marigold: #f59e0b;
+  --color-marigold-soft: #fff4db;
+  --color-leaf: #059669;
+  --color-leaf-soft: #e3f7ef;
+  --color-chilli: #e11d48;
+  --color-chilli-soft: #ffe8ee;
+  --color-night: #1e1b4b;
+  --shadow-card: 0 1px 2px rgb(21 23 58 / 0.04), 0 8px 24px -12px rgb(79 70 229 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(21 23 58 / 0.05), 0 18px 40px -16px rgb(79 70 229 / 0.35);
   }
 }
 
+/* ---------- Motion. Each one answers something: a page arriving, a value landing, a press. ---------- */
 @keyframes fadein {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: none; }
+}
+@keyframes enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+@keyframes pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.28); }
+  100% { transform: scale(1); }
+}
+@keyframes grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes grow-y {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes draw {
+  from { stroke-dashoffset: var(--len, 2000); }
+  to { stroke-dashoffset: 0; }
+}
+
+/* A page's content arriving: children rise in, a few milliseconds apart. */
+.page-enter > * {
+  animation: enter 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.page-enter > *:nth-child(2) { animation-delay: 40ms; }
+.page-enter > *:nth-child(3) { animation-delay: 80ms; }
+.page-enter > *:nth-child(4) { animation-delay: 120ms; }
+.page-enter > *:nth-child(5) { animation-delay: 160ms; }
+.page-enter > *:nth-child(n + 6) { animation-delay: 200ms; }
+
+.stagger > * {
+  animation: enter 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.stagger > *:nth-child(2) { animation-delay: 60ms; }
+.stagger > *:nth-child(3) { animation-delay: 120ms; }
+.stagger > *:nth-child(4) { animation-delay: 180ms; }
+.stagger > *:nth-child(5) { animation-delay: 240ms; }
+.stagger > *:nth-child(6) { animation-delay: 300ms; }
+.stagger > *:nth-child(n + 7) { animation-delay: 340ms; }
+
+.skeleton {
+  background: linear-gradient(90deg, var(--color-line) 25%, var(--color-paper) 50%, var(--color-line) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: var(--radius-panel);
+}
+
+.bar-grow {
+  transform-origin: left;
+  animation: grow-x 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.col-grow {
+  transform-origin: bottom;
+  transform-box: fill-box;
+  animation: grow-y 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.line-draw {
+  stroke-dasharray: var(--len, 2000);
+  animation: draw 1.1s ease-out both;
+}
+.pop {
+  animation: pop 0.35s ease-out;
+}
+
+/* Landing hero: two soft lights drifting behind the headline. The one ambient animation on the site. */
+@keyframes drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-4%, 3%, 0) scale(1.08); }
+}
+.hero-glow::before,
+.hero-glow::after {
+  content: '';
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(70px);
+  animation: drift 18s ease-in-out infinite;
+}
+.hero-glow::before {
+  width: 42rem;
+  height: 42rem;
+  top: -18rem;
+  left: -14rem;
+  background: rgb(99 102 241 / 0.45);
+}
+.hero-glow::after {
+  width: 30rem;
+  height: 30rem;
+  bottom: -16rem;
+  right: -8rem;
+  background: rgb(245 158 11 / 0.22);
+  animation-delay: -9s;
 }
 
 /* Smooth colour change only while the user flips the theme, not on every hover. */
@@ -133,7 +274,7 @@ html.theme-switching *::after {
     cursor: not-allowed;
   }
   :focus-visible {
-    outline: 2px solid var(--color-marigold);
+    outline: 2px solid var(--color-brand);
     outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -157,23 +298,32 @@ html.theme-switching *::after {
   }
 
 @utility btn {
-    @apply inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-field)] px-4 py-2.5 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-field)] px-4 py-2.5 text-base font-semibold transition-[color,background-color,border-color,box-shadow,transform] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100;
   }
 
 @utility btn-primary {
-    @apply btn bg-ink text-on-ink hover:bg-ink-soft;
+    @apply btn bg-brand text-on-brand shadow-[0_1px_2px_rgb(21_23_58/0.12),inset_0_1px_0_rgb(255_255_255/0.12)] hover:bg-brand-strong;
   }
 
 @utility btn-secondary {
-    @apply btn border border-line bg-card text-ink hover:border-ink;
+    @apply btn border border-line bg-card text-ink hover:border-brand/50 hover:text-brand-ink;
   }
 
 @utility btn-ghost {
-    @apply btn px-2 text-slate hover:text-ink;
+    @apply btn px-2 text-slate hover:text-brand-ink;
+  }
+
+@utility btn-danger {
+    @apply btn border border-chilli/30 bg-card text-chilli hover:bg-chilli-soft;
   }
 
 @utility panel {
-    @apply rounded-[var(--radius-panel)] border border-line bg-card;
+    @apply rounded-[var(--radius-panel)] border border-line bg-card shadow-[var(--shadow-card)];
+  }
+
+/* A whole card that is a link or button: lifts a little on hover. */
+@utility panel-link {
+    @apply panel transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-[var(--shadow-lift)];
   }
 
 /* Long-form legal and policy text. */

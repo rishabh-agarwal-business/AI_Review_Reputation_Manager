@@ -34,7 +34,7 @@ export default function PrintCard({ params }: { params: Promise<{ id: string }> 
         </div>
       </div>
 
-      <article className="mx-auto mt-8 w-[90mm] rounded-[var(--radius-panel)] theme-light border-2 border-ink bg-white p-6 text-center print:mt-0">
+      <article className="mx-auto mt-8 w-[90mm] rounded-[var(--radius-panel)] theme-light border-2 border-ink bg-white p-4 sm:p-6 text-center print:mt-0">
         <p className="text-xl font-bold leading-tight">{biz.name}</p>
         <div className="mt-3 flex justify-center">
           <Stars value={5} size={22} label="Five stars" />

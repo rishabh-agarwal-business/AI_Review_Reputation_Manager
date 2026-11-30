@@ -85,8 +85,10 @@ export class BillingService {
       return { plan: 'none', planName: 'No plan', status: 'none', active: false, trial: false, trialEndsAt: null, currentPeriodEnd: null, quantity: 0, limits: {} };
     }
     const inTrial = !!s.trialEndsAt && s.trialEndsAt.getTime() > now && ['trialing', 'pending'].includes(s.status);
+    // A plan granted by platform staff has no Razorpay subscription and ends at current_period_end.
+    const complimentaryExpired = !s.razorpaySubscriptionId && !!s.currentPeriodEnd && s.currentPeriodEnd.getTime() <= now;
     const paidUp =
-      s.status === 'active' ||
+      (s.status === 'active' && !complimentaryExpired) ||
       s.status === 'past_due' || // Razorpay is still retrying the card
       (s.status === 'cancelled' && !!s.currentPeriodEnd && s.currentPeriodEnd.getTime() > now);
     const usePlanLimits = paidUp || (s.status === 'pending' && !inTrial);

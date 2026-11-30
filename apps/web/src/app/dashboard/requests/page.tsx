@@ -93,7 +93,7 @@ export default function RequestsPage() {
     <div className="max-w-4xl">
       <h1 className="text-3xl">Review requests</h1>
 
-      <form onSubmit={onSubmit} className="panel mt-6 grid gap-4 p-5 sm:grid-cols-2" noValidate>
+      <form onSubmit={onSubmit} className="panel mt-6 grid gap-4 p-4 sm:p-5 sm:grid-cols-2" noValidate>
         <div>
           <label htmlFor="phone" className="label">
             Customer’s mobile number

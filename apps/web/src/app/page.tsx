@@ -60,7 +60,7 @@ const FAQ = [
 function AlertMock() {
   return (
     <div className="theme-light w-full max-w-sm rounded-[1.1rem] bg-[#e7ded3] p-4 shadow-xl shadow-black/10">
-      <div className="rounded-[0.9rem] rounded-tl-sm bg-white p-3.5 text-[#16213e] shadow-sm">
+      <div className="rounded-[0.9rem] rounded-tl-sm bg-white p-3.5 text-[#15173a] shadow-sm">
         <p className="text-sm font-semibold text-chilli">New 1★ review at Sharma Dental, Kathgodam</p>
         <p className="mt-1 text-sm">“Waited 50 minutes past my appointment. Nobody told us anything.”</p>
         <p className="mt-2 text-sm">A calm reply is drafted. Open it: ratingbadhao.in/rv/8f2k</p>
@@ -77,6 +77,7 @@ export default function Home() {
       <main>
         {/* Hero */}
         <section className="relative overflow-hidden bg-night pt-28 pb-20 text-white sm:pt-32 lg:pb-28">
+          <div className="hero-glow pointer-events-none absolute inset-0" aria-hidden="true" />
           <svg
             className="pointer-events-none absolute -right-40 -bottom-48 hidden w-[44rem] text-white/[0.035] lg:block"
             viewBox="0 0 24 24"
@@ -84,7 +85,7 @@ export default function Home() {
           >
             <path fill="currentColor" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" />
           </svg>
-          <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 lg:grid-cols-[1.1fr_1fr]">
+          <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-4 sm:px-6 lg:grid-cols-[1.1fr_1fr]">
             <div>
               <Stars value={5} size={28} label="Five stars" />
               <h1 className="mt-6 max-w-[14ch] text-[clamp(2.6rem,6.2vw,4.75rem)] leading-[1.02] font-bold tracking-[-0.025em]">
@@ -95,7 +96,7 @@ export default function Home() {
                 within minutes, not weeks.
               </p>
               <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-start">
-                <Link href="/signup" className="btn whitespace-nowrap bg-marigold px-6 py-3 text-lg text-[#16213e] hover:bg-[#f2b53a]">
+                <Link href="/signup" data-track="hero_trial" className="btn whitespace-nowrap bg-marigold px-6 py-3 text-lg text-[#1a1206] shadow-[0_10px_30px_-10px_rgb(245_158_11/0.7)] hover:bg-[#fbbf24]">
                   Start 14-day free trial
                 </Link>
                 <GoogleButton label="Sign up with Google" className="px-6 py-3 text-lg" hideWhenDisabled />
@@ -109,7 +110,7 @@ export default function Home() {
         </section>
 
         <section className="border-b border-line bg-card" aria-label="Who it is for">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-5 py-6 text-slate">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-4 sm:px-6 py-6 text-slate">
             <span className="font-semibold text-ink">Made for local businesses in India:</span>
             {BUSINESSES.map((b) => (
               <span key={b}>{b}</span>
@@ -119,11 +120,11 @@ export default function Home() {
 
         {/* How it works: a real sequence, so it is numbered */}
         <section id="how" className="scroll-mt-20 py-20 sm:py-28">
-          <div className="mx-auto max-w-6xl px-5">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <h2 className="max-w-[22ch] text-[clamp(2rem,4vw,3rem)] tracking-[-0.02em]">From the front desk to a 5★ reply, in three steps</h2>
             <ol className="mt-14 grid gap-10 md:grid-cols-3 md:gap-8">
               {STEPS.map((s, i) => (
-                <li key={s.title} className="border-t-2 border-ink pt-6">
+                <li key={s.title} className="border-t-2 border-brand pt-6">
                   <span className="text-5xl font-bold text-marigold tabular-nums" aria-hidden="true">
                     {i + 1}
                   </span>
@@ -137,7 +138,7 @@ export default function Home() {
 
         {/* Features */}
         <section id="features" className="scroll-mt-20 border-y border-line bg-card py-20 sm:py-28">
-          <div className="mx-auto grid max-w-6xl gap-16 px-5">
+          <div className="mx-auto grid max-w-6xl gap-16 px-4 sm:px-6">
             <div className="grid items-center gap-10 lg:grid-cols-2">
               <div>
                 <h2 className="text-[clamp(1.8rem,3.4vw,2.6rem)] tracking-[-0.02em]">Replies that sound like you, in the language your customer wrote in</h2>
@@ -175,7 +176,7 @@ export default function Home() {
 
         {/* Pricing */}
         <section id="pricing" className="scroll-mt-20 py-20 sm:py-28">
-          <div className="mx-auto max-w-6xl px-5">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <h2 className="text-[clamp(2rem,4vw,3rem)] tracking-[-0.02em]">Simple monthly pricing</h2>
             <p className="mt-3 max-w-[56ch] text-lg text-slate">Prices are before 18% GST. Change or cancel your plan any time.</p>
             <PricingTable />
@@ -184,7 +185,7 @@ export default function Home() {
 
         {/* FAQ */}
         <section id="faq" className="scroll-mt-20 border-t border-line bg-card py-20 sm:py-28">
-          <div className="mx-auto grid max-w-6xl gap-10 px-5 lg:grid-cols-[1fr_2fr]">
+          <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_2fr]">
             <h2 className="text-[clamp(2rem,4vw,3rem)] tracking-[-0.02em]">Questions owners ask us</h2>
             <div className="divide-y divide-line border-y border-line">
               {FAQ.map(([q, a]) => (
@@ -206,13 +207,13 @@ export default function Home() {
 
         {/* Closing CTA */}
         <section className="bg-night py-20 text-white">
-          <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <h2 className="max-w-[20ch] text-[clamp(2rem,4vw,3rem)] tracking-[-0.02em]">Your next happy customer could be a review by tonight</h2>
               <p className="mt-3 text-white/70">14 days free. No card. Cancel any time.</p>
             </div>
             <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-start">
-              <Link href="/signup" className="btn whitespace-nowrap bg-marigold px-6 py-3 text-lg text-[#16213e] hover:bg-[#f2b53a]">
+              <Link href="/signup" data-track="footer_cta_trial" className="btn whitespace-nowrap bg-marigold px-6 py-3 text-lg text-[#1a1206] shadow-[0_10px_30px_-10px_rgb(245_158_11/0.7)] hover:bg-[#fbbf24]">
                 Start free trial
               </Link>
               <GoogleButton label="Continue with Google" className="px-6 py-3 text-lg" hideWhenDisabled />
@@ -222,7 +223,7 @@ export default function Home() {
       </main>
 
       <footer className="border-t border-line bg-paper">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-10 text-sm text-slate sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 sm:px-6 py-10 text-sm text-slate sm:flex-row sm:items-center sm:justify-between">
           <Mark />
           <nav className="flex flex-wrap gap-x-6 gap-y-2" aria-label="Footer">
             <a href="#pricing" className="hover:text-ink">
@@ -231,10 +232,10 @@ export default function Home() {
             <a href="#faq" className="hover:text-ink">
               FAQ
             </a>
-            <Link href="/login" className="hover:text-ink">
+            <Link href="/login" data-track="footer_sign_in" className="hover:text-ink">
               Sign in
             </Link>
-            <Link href="/signup" className="hover:text-ink">
+            <Link href="/signup" data-track="footer_link_trial" className="hover:text-ink">
               Start free trial
             </Link>
             {LEGAL_LINKS.map(([href, label]) => (

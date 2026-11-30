@@ -55,7 +55,7 @@ export default function FeedbackPage() {
               setStatus(v);
               setPage(1);
             }}
-            className={`rounded-full px-3 py-1 text-sm font-semibold ${status === v ? 'bg-ink text-on-ink' : 'border border-line bg-card text-slate'}`}
+            className={`rounded-full px-3 py-1 text-sm font-semibold ${status === v ? 'bg-brand text-on-brand shadow-sm' : 'border border-line bg-card text-slate'}`}
           >
             {l}
           </button>

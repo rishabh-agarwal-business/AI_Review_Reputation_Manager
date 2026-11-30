@@ -63,7 +63,7 @@ export default function StaffPage({ params }: { params: Promise<{ token: string 
   }
 
   return (
-    <main className="mx-auto min-h-dvh max-w-md px-5 py-6">
+    <main className="mx-auto min-h-dvh max-w-md px-4 sm:px-6 py-6">
       <Mark />
       <h1 className="mt-8 text-2xl">Ask for a review</h1>
       <p className="text-slate">

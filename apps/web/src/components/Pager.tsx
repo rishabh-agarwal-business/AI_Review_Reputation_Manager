@@ -63,7 +63,7 @@ export function Pager({
       </p>
       <div className="flex items-center gap-1">
         <button
-          className={`${cell} border border-line bg-card text-ink hover:border-ink disabled:opacity-50`}
+          className={`${cell} border border-line bg-card text-ink hover:border-brand/50 disabled:opacity-50`}
           disabled={current <= 1}
           onClick={() => go(current - 1)}
           aria-label="Previous page"
@@ -80,7 +80,7 @@ export function Pager({
             ) : (
               <li key={p}>
                 <button
-                  className={`${cell} ${p === current ? 'bg-ink text-on-ink' : 'text-slate hover:bg-paper hover:text-ink'}`}
+                  className={`${cell} ${p === current ? 'bg-brand text-on-brand shadow-sm' : 'text-slate hover:bg-paper hover:text-ink'}`}
                   aria-current={p === current ? 'page' : undefined}
                   aria-label={`Page ${p}`}
                   onClick={() => p !== current && go(p)}
@@ -95,7 +95,7 @@ export function Pager({
           {current} / {pages}
         </span>
         <button
-          className={`${cell} border border-line bg-card text-ink hover:border-ink disabled:opacity-50`}
+          className={`${cell} border border-line bg-card text-ink hover:border-brand/50 disabled:opacity-50`}
           disabled={current >= pages}
           onClick={() => go(current + 1)}
           aria-label="Next page"

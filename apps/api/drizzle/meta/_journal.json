@@ -36,6 +36,13 @@
       "when": 1796028600000,
       "tag": "0004_monthly_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796061545234,
+      "tag": "0005_admin_console",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,7 @@ import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { themeInitScript } from '@/components/ThemeToggle';
+import { Tracker } from '@/components/Tracker';
 
 export const metadata: Metadata = {
   title: { default: 'Rating Badhao', template: '%s · Rating Badhao' },
@@ -13,8 +14,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#16213e' },
-    { media: '(prefers-color-scheme: dark)', color: '#0b1120' },
+    { media: '(prefers-color-scheme: light)', color: '#1e1b4b' },
+    { media: '(prefers-color-scheme: dark)', color: '#0d0f1c' },
   ],
   width: 'device-width',
   initialScale: 1,
@@ -26,7 +27,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Tracker />
+      </body>
     </html>
   );
 }

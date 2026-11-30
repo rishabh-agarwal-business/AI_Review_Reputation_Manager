@@ -6,6 +6,7 @@ import { FormEvent, useState } from 'react';
 import { Field, FormError } from '@/components/Field';
 import { GoogleButton, OrDivider } from '@/components/GoogleButton';
 import { api, ApiError, fieldErrors } from '@/lib/api';
+import { track } from '@/lib/track';
 
 export default function SignupPage() {
   const router = useRouter();
@@ -23,6 +24,7 @@ export default function SignupPage() {
       await api('/auth/signup', {
         body: { name: form.get('name'), email: form.get('email'), password: form.get('password') },
       });
+      track('signup');
       router.replace('/onboarding');
     } catch (err) {
       setFields(fieldErrors(err));

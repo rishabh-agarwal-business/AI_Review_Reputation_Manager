@@ -140,8 +140,9 @@ export class DashboardService {
         id: locations.id,
         name: locations.name,
         googleRating: locations.googleRating,
-        reviews: sql<number>`(select count(*) from ${reviews} r where r.location_id = ${locations.id} and r.reviewed_at >= ${from})::int`,
-        requests: sql<number>`(select count(*) from ${reviewRequests} q where q.location_id = ${locations.id} and q.created_at >= ${from})::int`,
+        // Qualified by hand: inside a subquery Drizzle prints ${locations.id} as a bare "id", which would match r.id.
+        reviews: sql<number>`(select count(*) from ${reviews} r where r.location_id = "locations"."id" and r.reviewed_at >= ${from})::int`,
+        requests: sql<number>`(select count(*) from ${reviewRequests} q where q.location_id = "locations"."id" and q.created_at >= ${from})::int`,
       })
       .from(locations)
       .where(eq(locations.tenantId, tenantId));

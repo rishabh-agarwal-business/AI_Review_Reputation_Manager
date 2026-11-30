@@ -204,7 +204,7 @@ export function Select({
         disabled={disabled}
         onClick={() => (open ? setOpen(false) : openMenu())}
         className={`flex w-full items-center justify-between gap-2 rounded-[var(--radius-field)] border bg-card text-left text-ink transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 disabled:cursor-not-allowed disabled:opacity-60 ${pad} ${
-          open ? 'border-ink' : 'border-line hover:border-ink/40'
+          open ? 'border-brand ring-2 ring-brand/15' : 'border-line hover:border-brand/40'
         }`}
       >
         <span className={`flex min-w-0 items-center gap-2 truncate ${selected ? '' : 'text-slate'}`}>

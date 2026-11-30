@@ -121,7 +121,7 @@ function Reports() {
           {listError && !list ? (
             <p className="text-chilli">Couldn’t load your reports. Refresh the page to try again.</p>
           ) : !list ? (
-            <div className="panel h-40 animate-pulse" />
+            <div className="skeleton h-40" />
           ) : list.items.length === 0 ? (
             <p className="text-slate">No reports yet. {list.enabled ? 'Build one above, or wait for the 1st.' : ''}</p>
           ) : (
@@ -151,7 +151,7 @@ function Reports() {
         </aside>
 
         <section aria-live="polite">
-          {error ? <p className="text-slate">There’s no report for this month yet.</p> : report ? <ReportView r={report} /> : month ? <div className="panel h-96 animate-pulse" /> : null}
+          {error ? <p className="text-slate">There’s no report for this month yet.</p> : report ? <ReportView r={report} /> : month ? <div className="skeleton h-96" /> : null}
         </section>
       </div>
     </div>
@@ -222,7 +222,7 @@ function ReportView({ r }: { r: Report }) {
       </dl>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <div className="panel p-5">
+        <div className="panel p-4 sm:p-5">
           <h3 className="flex items-center gap-2 text-lg">
             <span className="size-2 rounded-full bg-leaf" aria-hidden="true" />
             What customers liked
@@ -238,7 +238,7 @@ function ReportView({ r }: { r: Report }) {
           )}
           {r.summary.staffShoutout && <p className="mt-4 rounded-[var(--radius-field)] bg-leaf-soft px-3 py-2 text-sm">{r.summary.staffShoutout}</p>}
         </div>
-        <div className="panel p-5">
+        <div className="panel p-4 sm:p-5">
           <h3 className="flex items-center gap-2 text-lg">
             <span className="size-2 rounded-full bg-chilli" aria-hidden="true" />
             What to fix
@@ -256,7 +256,7 @@ function ReportView({ r }: { r: Report }) {
       </div>
 
       {s.topics.length > 0 && (
-        <div className="panel p-5">
+        <div className="panel p-4 sm:p-5">
           <h3 className="text-lg">What reviews talked about</h3>
           <p className="text-sm text-slate">
             <span className="mr-3 inline-flex items-center gap-1.5">

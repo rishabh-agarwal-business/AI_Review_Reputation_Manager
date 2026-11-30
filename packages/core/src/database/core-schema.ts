@@ -26,6 +26,8 @@ export const tenants = pgTable('tenants', {
   name: text('name').notNull(),
   slug: text('slug').notNull().unique(),
   status: text('status', { enum: ['active', 'suspended'] }).notNull().default('active'),
+  /** Internal test/demo account (smoke test). Left out of every admin metric. */
+  isTest: boolean('is_test').notNull().default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -37,6 +39,8 @@ export const users = pgTable('users', {
   phone: text('phone'),
   passwordHash: text('password_hash').notNull(),
   isPlatformAdmin: boolean('is_platform_admin').notNull().default(false),
+  /** Set by platform staff to stop this person signing in. */
+  blockedAt: timestamp('blocked_at', { withTimezone: true }),
   lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
@@ -225,6 +229,36 @@ export const auditLogs = pgTable(
   (t) => [index('audit_logs_tenant_idx').on(t.tenantId, t.createdAt)],
 );
 
+/** Anonymous site analytics: page views and tracked clicks. No cookies; visitor id lives in localStorage. */
+export const analyticsEvents = pgTable(
+  'analytics_events',
+  {
+    id: id(),
+    visitorId: text('visitor_id').notNull(),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    /** page_view, click or signup. */
+    name: text('name').notNull(),
+    path: text('path').notNull(),
+    /** For clicks: what was clicked, e.g. "hero_trial". */
+    label: text('label'),
+    referrer: text('referrer'),
+    utmSource: text('utm_source'),
+    utmMedium: text('utm_medium'),
+    utmCampaign: text('utm_campaign'),
+    device: text('device', { enum: ['mobile', 'tablet', 'desktop'] }).notNull(),
+    country: text('country'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('analytics_events_created_idx').on(t.createdAt), index('analytics_events_name_idx').on(t.name, t.createdAt)],
+);
+
+/** Platform-wide settings edited from the admin console (cost assumptions…), one JSON value per key. */
+export const platformSettings = pgTable('platform_settings', {
+  key: text('key').primaryKey(),
+  value: jsonb('value').$type<Record<string, unknown>>().notNull(),
+  updatedAt: updatedAt(),
+});
+
 export const coreSchema = {
   tenants,
   users,
@@ -238,6 +272,8 @@ export const coreSchema = {
   invoiceCounters,
   billingEvents,
   auditLogs,
+  analyticsEvents,
+  platformSettings,
 };
 
 export const columns = { id, createdAt, updatedAt };

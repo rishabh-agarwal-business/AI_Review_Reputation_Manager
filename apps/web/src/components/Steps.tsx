@@ -20,7 +20,7 @@ export function Steps() {
           <li key={s.href} className="flex items-center gap-2" aria-current={state === 'current' ? 'step' : undefined}>
             <span
               className={`grid size-6 place-items-center rounded-full text-xs font-bold ${
-                state === 'todo' ? 'bg-line text-slate' : state === 'done' ? 'bg-leaf text-on-ink' : 'bg-ink text-on-ink'
+                state === 'todo' ? 'bg-line text-slate' : state === 'done' ? 'bg-leaf text-on-ink' : 'bg-brand text-on-brand shadow-sm'
               }`}
             >
               {state === 'done' ? '✓' : i + 1}

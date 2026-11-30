@@ -68,7 +68,7 @@ export function PricingTable() {
             role="radio"
             aria-checked={yearly === v}
             onClick={() => setYearly(v as boolean)}
-            className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${yearly === v ? 'bg-ink text-on-ink' : 'text-slate hover:text-ink'}`}
+            className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${yearly === v ? 'bg-brand text-on-brand shadow-sm' : 'text-slate hover:text-ink'}`}
           >
             {l as string}
           </button>
@@ -78,13 +78,13 @@ export function PricingTable() {
         {PLANS.map((p) => (
           <article
             key={p.key}
-            className={`relative flex flex-col rounded-[var(--radius-panel)] p-6 ${
+            className={`relative flex flex-col rounded-[var(--radius-panel)] p-4 sm:p-6 ${
               p.featured ? 'bg-night text-white ring-2 ring-marigold lg:-my-3 lg:py-9' : 'border border-line bg-card'
             }`}
           >
             <div className="flex items-baseline justify-between gap-2">
               <h3 className="text-xl">{p.name}</h3>
-              {p.featured && <span className="rounded-full bg-marigold px-2.5 py-0.5 text-xs font-bold text-[#16213e]">Your free trial</span>}
+              {p.featured && <span className="rounded-full bg-marigold px-2.5 py-0.5 text-xs font-bold text-[#15173a]">Your free trial</span>}
             </div>
             <p className={`mt-1 text-sm ${p.featured ? 'text-white/70' : 'text-slate'}`}>{p.summary}</p>
             <p className="mt-6 flex items-baseline gap-1.5">
@@ -103,7 +103,8 @@ export function PricingTable() {
             </ul>
             <Link
               href="/signup"
-              className={`btn mt-8 w-full ${p.featured ? 'bg-marigold text-[#16213e] hover:bg-[#f2b53a]' : 'border border-line bg-card text-ink hover:border-ink'}`}
+              data-track={`pricing_trial_${p.key}`}
+              className={`btn mt-8 w-full ${p.featured ? 'bg-marigold text-[#1a1206] hover:bg-[#fbbf24]' : 'border border-line bg-card text-ink hover:border-ink'}`}
             >
               Start free trial
             </Link>

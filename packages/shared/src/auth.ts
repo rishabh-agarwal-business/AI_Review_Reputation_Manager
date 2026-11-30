@@ -42,6 +42,8 @@ export interface SessionMembership {
   tenantId: string;
   tenantName: string;
   role: string;
+  /** A platform admin viewing this business through support access (not a real member). */
+  support?: boolean;
 }
 
 export interface MeResponse {

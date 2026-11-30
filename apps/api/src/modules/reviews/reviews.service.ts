@@ -5,6 +5,7 @@ import { and, avg, count, desc, eq, gte, ilike, isNotNull, isNull, lte, or, sql 
 import { BillingService } from '@platform/core';
 import { businesses, locations, reviewReplies, reviews } from '../../db';
 import { GbpApiError, GbpClient } from '../google/gbp.client';
+import { SMOKE_REVIEW_PREFIX } from '../admin/smoke';
 import { GoogleAuthError } from '../google/google-oauth.service';
 import { ReplyWriter } from './reply-writer';
 
@@ -181,7 +182,8 @@ export class ReviewsService {
       .limit(1);
 
     try {
-      await this.gbp.replyToReview(tenantId, review.googleName, comment);
+      // Smoke-test reviews are not on Google: the reply is saved here only, so the flow can be tested in production.
+      if (!review.googleName.startsWith(SMOKE_REVIEW_PREFIX)) await this.gbp.replyToReview(tenantId, review.googleName, comment);
     } catch (err) {
       const message = err instanceof GbpApiError || err instanceof GoogleAuthError ? err.message : 'Google did not accept the reply';
       if (draft) await this.db.update(reviewReplies).set({ status: 'failed', error: message }).where(eq(reviewReplies.id, draft.id));

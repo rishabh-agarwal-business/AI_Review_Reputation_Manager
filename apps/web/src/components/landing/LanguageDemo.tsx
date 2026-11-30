@@ -29,7 +29,7 @@ export function LanguageDemo() {
             aria-selected={lang === l}
             onClick={() => setLang(l)}
             className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
-              lang === l ? 'bg-ink text-on-ink' : 'border border-line text-slate hover:text-ink'
+              lang === l ? 'bg-brand text-on-brand shadow-sm' : 'border border-line text-slate hover:text-ink'
             }`}
           >
             {l}

@@ -60,7 +60,7 @@ function GoogleStep() {
             <LinkLocations branches={branches ?? []} onLinked={() => reloadBranches()} />
           </>
         ) : (
-          <div className="panel p-5">
+          <div className="panel p-4 sm:p-5">
             {status.configured ? (
               <>
                 <p>Sign in with the Google account that manages your listing on Google Maps.</p>
