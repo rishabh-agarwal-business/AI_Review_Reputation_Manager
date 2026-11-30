@@ -7,9 +7,7 @@ export const metadata: Metadata = { title: 'Contact us' };
 export default function ContactPage() {
   const c = COMPANY;
   const rows: [string, React.ReactNode][] = [
-    ['Help with the app', <a key="s" href={`mailto:${c.supportEmail}`}>{c.supportEmail}</a>],
-    ['Billing, invoices and refunds', <a key="b" href={`mailto:${c.billingEmail}`}>{c.billingEmail}</a>],
-    ['Privacy and data requests', <a key="p" href={`mailto:${c.privacyEmail}`}>{c.privacyEmail}</a>],
+    ['Email (help, billing, refunds and privacy)', <a key="s" href={`mailto:${c.supportEmail}`}>{c.supportEmail}</a>],
   ];
   if (c.phone) rows.push(['Phone and WhatsApp', <a key="ph" href={`tel:${c.phone.replace(/\s/g, '')}`}>{c.phone}</a>]);
 

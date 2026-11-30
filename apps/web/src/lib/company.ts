@@ -11,9 +11,10 @@ export const COMPANY = {
   /** Leave empty to hide. Razorpay asks for a phone number on the contact page. */
   phone: '' as string,
   gstin: '' as string,
+  /** The one address for help, billing, refunds and privacy requests. */
   supportEmail: 'support@ratingbadhao.in',
-  billingEmail: 'billing@ratingbadhao.in',
-  privacyEmail: 'privacy@ratingbadhao.in',
+  billingEmail: 'support@ratingbadhao.in',
+  privacyEmail: 'support@ratingbadhao.in',
   /** Grievance Officer under India's IT Rules and the DPDP Act. */
   grievanceOfficer: 'Rishabh Agarwal',
   website: 'https://ratingbadhao.in',
