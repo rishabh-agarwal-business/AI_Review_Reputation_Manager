@@ -1,6 +1,6 @@
 # EC2 hosting (current production setup)
 
-Rating Badhao runs on its own t4g.small (arm64, Mumbai, Amazon Linux 2023), instance `ratingbadhao-prod`:
+Rating Badhao runs on its own t4g.small (arm64, Mumbai, Ubuntu Server 24.04 LTS), instance `ratingbadhao-prod`:
 
 - `docker-compose.yml`: web (127.0.0.1:3100), api + background workers (127.0.0.1:4100), its own Redis
 - separate `ratingbadhao` database and user on the existing RDS PostgreSQL instance (its security group allows `ratingbadhao-web`)
