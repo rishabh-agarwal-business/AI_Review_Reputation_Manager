@@ -15,7 +15,7 @@ import { Construct } from 'constructs';
 
 export interface ReviewManagerStackProps extends StackProps {
   appName: string;
-  /** Public hostname, e.g. app.ratingbadhao.in. Web and API share it: /api/* goes to the API. */
+  /** Public hostname, e.g. ratingbadhao.in. Web and API share it: /api/* goes to the API. */
   domain: string;
   /** ACM certificate (in ap-south-1) for the domain. Without it the ALB serves HTTP only. */
   certificateArn?: string;

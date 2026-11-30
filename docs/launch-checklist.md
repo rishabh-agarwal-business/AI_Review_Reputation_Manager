@@ -9,7 +9,7 @@
 - [ ] LLM API key with a monthly spend limit
 
 ## Before onboarding customers
-- [ ] Production deploy healthy; `https://app.ratingbadhao.in/api/health` returns ok
+- [ ] Production deploy healthy; `https://ratingbadhao.in/api/health` returns ok
 - [ ] Sign up as a test business end to end: Google connect → link branch → send a request to your own phone →
       rate 5★ (lands on Google) and 2★ (private feedback + owner alert) → AI draft → post reply → pay ₹1 test plan → invoice
 - [ ] You are platform admin and can see the business in `/admin`

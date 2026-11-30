@@ -16,7 +16,7 @@ How was your experience? It takes 10 seconds to tell us.
 
 Button: **Visit website**, type *Dynamic*, text `Rate your visit`, URL:
 ```
-https://app.ratingbadhao.in/r/{{1}}
+https://ratingbadhao.in/r/{{1}}
 ```
 Sample for `{{1}}`: `sharma-dental-k3x9?t=AbC123xy`
 
@@ -56,7 +56,7 @@ Hi {{1}}, tap this link to set a new Rating Badhao password:
 {{2}}
 It works for 30 minutes. If you didn't ask for this, you can ignore this message.
 ```
-- `{{1}}` first name, `{{2}}` reset link (`https://app.ratingbadhao.in/reset-password?token=...`)
+- `{{1}}` first name, `{{2}}` reset link (`https://ratingbadhao.in/reset-password?token=...`)
 
 ## SMS (MSG91 + DLT)
 
@@ -71,6 +71,6 @@ Put the Flow id in `MSG91_FLOW_REVIEW_REQUEST`.
 
 ## Webhook
 
-In the Meta app → WhatsApp → Configuration, set the callback URL to `https://app.ratingbadhao.in/api/webhooks/whatsapp`,
+In the Meta app → WhatsApp → Configuration, set the callback URL to `https://ratingbadhao.in/api/webhooks/whatsapp`,
 the verify token to `WHATSAPP_VERIFY_TOKEN`, and subscribe to the `messages` field. Delivery receipts update
 request status, and undeliverable WhatsApp messages fall back to SMS automatically.
