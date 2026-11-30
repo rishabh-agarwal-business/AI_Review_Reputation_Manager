@@ -12,17 +12,17 @@ const POINTS: [string, string, string][] = [
 /** Sign in, sign up and password pages: brand story on the left (wide screens), the form in a card. */
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-dvh bg-paper lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-      <aside className="relative hidden overflow-hidden bg-night text-white lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16" aria-label="Why Rating Badhao">
+    <div className="min-h-dvh bg-paper lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:overflow-hidden">
+      <aside className="relative hidden overflow-hidden bg-night text-white lg:flex lg:h-dvh lg:flex-col lg:justify-between lg:gap-8 lg:p-12 xl:px-16" aria-label="Why Rating Badhao">
         <div className="hero-glow pointer-events-none absolute inset-0" aria-hidden="true" />
         <Link href="/" className="relative self-start">
           <Mark inverted />
         </Link>
         <div className="relative max-w-lg">
-          <p className="text-[clamp(2rem,3vw,2.75rem)] font-bold leading-tight tracking-[-0.02em]">
+          <p className="text-[clamp(1.75rem,2.6vw,2.5rem)] font-bold leading-tight tracking-[-0.02em]">
             Every review answered, in your voice, before the next customer walks in.
           </p>
-          <ul className="mt-10 space-y-6">
+          <ul className="mt-8 space-y-5">
             {POINTS.map(([d, t, s]) => (
               <li key={t} className="flex gap-4">
                 <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/10 text-marigold" aria-hidden="true">
@@ -38,7 +38,8 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             ))}
           </ul>
         </div>
-        <figure className="relative max-w-md rounded-[var(--radius-panel)] border border-transparent bg-card p-5 text-ink shadow-2xl shadow-black/30 dark:border-white/10">
+        {/* The example card only shows when there is room for it, so the panel never scrolls. */}
+        <figure className="relative max-w-md rounded-[var(--radius-panel)] border border-transparent bg-card p-5 text-ink shadow-2xl shadow-black/30 dark:border-white/10 [@media(max-height:780px)]:hidden">
           <div className="flex items-center justify-between">
             <span className="font-semibold">Neha Rawat</span>
             <Stars value={5} size={16} />
@@ -51,9 +52,9 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         </figure>
       </aside>
 
-      <div className="flex min-h-dvh flex-col">
-        {/* Phones: a compact brand band instead of the side panel. */}
-        <div className="relative overflow-hidden bg-night px-5 pt-5 pb-14 text-white lg:hidden">
+      {/* The form side fills the screen exactly; it only scrolls if the window is shorter than the form itself. */}
+      <div className="relative flex min-h-dvh flex-col lg:h-dvh lg:overflow-y-auto">
+        <div className="relative overflow-hidden bg-night px-5 pt-4 pb-10 text-white lg:hidden">
           <div className="hero-glow pointer-events-none absolute inset-0" aria-hidden="true" />
           <div className="relative flex items-center justify-between">
             <Link href="/">
@@ -61,24 +62,23 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             </Link>
             <ThemeToggle variant="inverted" />
           </div>
-          <p className="relative mt-5 max-w-xs text-lg font-semibold leading-snug">More Google reviews. Every one answered.</p>
         </div>
-        <div className="hidden justify-end p-6 lg:flex">
+        <div className="absolute top-5 right-5 hidden lg:block">
           <ThemeToggle />
         </div>
-        <main id="main" className="flex flex-1 items-start justify-center px-4 pb-10 lg:items-center lg:px-10">
-          <div className="page-enter relative z-[1] -mt-9 w-full max-w-[440px] rounded-[var(--radius-panel)] border border-line bg-card p-6 shadow-[var(--shadow-lift)] sm:p-8 lg:mt-0">
+        <main id="main" className="flex flex-1 items-start justify-center px-4 lg:items-center lg:px-10 lg:py-3">
+          <div className="page-enter relative z-[1] -mt-7 w-full max-w-[420px] rounded-[var(--radius-panel)] border border-line bg-card p-5 shadow-[var(--shadow-lift)] sm:p-7 lg:mt-0 lg:p-6 [@media(min-width:1024px)_and_(max-height:720px)]:py-4">
             {children}
           </div>
         </main>
-        <nav className="flex justify-center gap-6 px-4 pb-6 text-sm text-slate" aria-label="Legal">
-          <Link href="/privacy" className="hover:text-ink">
+        <nav className="flex justify-center gap-6 px-4 py-1.5 text-sm text-slate" aria-label="Legal">
+          <Link href="/privacy" className="py-1 hover:text-ink">
             Privacy
           </Link>
-          <Link href="/terms" className="hover:text-ink">
+          <Link href="/terms" className="py-1 hover:text-ink">
             Terms
           </Link>
-          <Link href="/contact" className="hover:text-ink">
+          <Link href="/contact" className="py-1 hover:text-ink">
             Help
           </Link>
         </nav>

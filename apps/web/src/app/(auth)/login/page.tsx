@@ -31,12 +31,12 @@ export default function LoginPage() {
     <>
       <h1 className="text-[1.75rem] leading-tight">Welcome back</h1>
       <p className="mt-1 text-slate">Sign in to see your reviews and requests.</p>
-      <div className="mt-6 space-y-3">
+      <div className="mt-5 space-y-3">
         <FormError message={googleError} />
         <GoogleButton />
       </div>
       <OrDivider />
-      <form className="space-y-4" onSubmit={onSubmit} noValidate>
+      <form className="space-y-3" onSubmit={onSubmit} noValidate>
         <FormError message={error} />
         <Field label="Email" name="email" type="email" autoComplete="email" required />
         <div>
@@ -51,7 +51,7 @@ export default function LoginPage() {
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
-      <p className="mt-6 border-t border-line pt-5 text-center text-slate">
+      <p className="mt-5 border-t border-line pt-4 text-center text-slate">
         New here?{' '}
         <Link href="/signup" className="font-semibold text-brand-ink underline underline-offset-4">
           Start your 14-day free trial
