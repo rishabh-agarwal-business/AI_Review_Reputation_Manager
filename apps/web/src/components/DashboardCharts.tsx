@@ -36,9 +36,9 @@ export function RatingTrend({ data }: { data: { week: string; avgRating: number 
   if (cur.length) segments.push(cur.join(' '));
   const hasData = points.some(Boolean);
 
-  if (!hasData) return <Empty text="No reviews in the last 12 weeks yet." />;
   return (
     <div className="relative">
+      {!hasData && <Overlay text="Your weekly average rating will appear here once reviews come in." />}
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Average star rating per week, last 12 weeks">
         {[1, 2, 3, 4, 5].map((v) => (
           <g key={v}>
@@ -88,9 +88,10 @@ export function RatingTrend({ data }: { data: { week: string; avgRating: number 
 /** How many reviews got each star rating. Labelled bars, so no legend or axis is needed. */
 export function StarBreakdown({ data }: { data: { stars: number; count: number }[] }) {
   const total = data.reduce((a, d) => a + d.count, 0);
-  if (!total) return <Empty text="No reviews in this period yet." />;
   const max = Math.max(...data.map((d) => d.count));
   return (
+    <>
+    {!total && <p className="mb-3 text-sm text-slate">No reviews in this period yet.</p>}
     <ul className="space-y-2.5">
       {data.map((d) => (
         <li key={d.stars} className="grid grid-cols-[2.5rem_1fr_5.5rem] items-center gap-3 text-sm">
@@ -99,19 +100,21 @@ export function StarBreakdown({ data }: { data: { stars: number; count: number }
             <span className="block h-full rounded-r" style={{ width: `${max ? (d.count / max) * 100 : 0}%`, background: AMBER }} />
           </span>
           <span className="text-right tabular-nums text-slate">
-            {d.count} <span className="text-xs">({Math.round((d.count / total) * 100)}%)</span>
+            {d.count} {total > 0 && <span className="text-xs">({Math.round((d.count / total) * 100)}%)</span>}
           </span>
         </li>
       ))}
     </ul>
+    </>
   );
 }
 
 /** Each step of the review page as a bar, with the share kept from the step before. */
 export function FunnelBars({ steps }: { steps: { label: string; value: number }[] }) {
   const first = steps[0]?.value ?? 0;
-  if (!first) return <Empty text="Nobody has opened your review page in this period yet." />;
   return (
+    <>
+    {!first && <p className="mb-3 text-sm text-slate">Nobody has opened your review page in this period yet. Send a request or put up the QR card.</p>}
     <ol className="space-y-3">
       {steps.map((s, i) => {
         const prev = i > 0 ? steps[i - 1]!.value : null;
@@ -125,18 +128,33 @@ export function FunnelBars({ steps }: { steps: { label: string; value: number }[
               </span>
             </div>
             <span className="mt-1 block h-3 overflow-hidden rounded-r bg-paper" aria-hidden="true">
-              <span className="block h-full rounded-r" style={{ width: `${(s.value / first) * 100}%`, background: BLUE }} />
+              <span className="block h-full rounded-r" style={{ width: `${first ? (s.value / first) * 100 : 0}%`, background: BLUE }} />
             </span>
           </li>
         );
       })}
     </ol>
+    </>
   );
 }
 
 /** Topics customers mention, split into mentions in negative reviews and the rest. */
 export function TopicBars({ data }: { data: { topic: string; total: number; negative: number }[] }) {
-  if (!data.length) return <Empty text="Topics appear here once reviews come in and AI has read them." />;
+  if (!data.length) {
+    return (
+      <div className="relative">
+        <Overlay text="Topics like staff, wait time or price appear here once AI has read your reviews." />
+        <ul className="space-y-2.5" aria-hidden="true">
+          {[90, 70, 55, 40, 25].map((w) => (
+            <li key={w} className="grid grid-cols-[6.5rem_1fr] items-center gap-3">
+              <span className="h-3 w-16 rounded bg-paper" />
+              <span className="h-3 rounded-r bg-paper" style={{ width: `${w}%` }} />
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
   const max = Math.max(...data.map((d) => d.total));
   return (
     <>
@@ -169,6 +187,10 @@ export function TopicBars({ data }: { data: { topic: string; total: number; nega
   );
 }
 
-function Empty({ text }: { text: string }) {
-  return <p className="grid h-full min-h-24 place-items-center text-center text-sm text-slate">{text}</p>;
+function Overlay({ text }: { text: string }) {
+  return (
+    <p className="absolute inset-0 z-10 grid place-items-center px-6 text-center text-sm text-slate">
+      <span className="rounded-[var(--radius-field)] bg-card/90 px-3 py-2">{text}</span>
+    </p>
+  );
 }

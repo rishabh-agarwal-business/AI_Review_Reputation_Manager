@@ -13,7 +13,8 @@
     "db:migrate:dev": "ts-node src/db/migrate.ts",
     "db:seed": "ts-node src/db/seed.ts",
     "admin:grant": "ts-node src/scripts/grant-admin.ts",
-    "billing:create-plans": "ts-node src/scripts/create-razorpay-plans.ts"
+    "billing:create-plans": "ts-node src/scripts/create-razorpay-plans.ts",
+    "demo:seed": "ts-node src/scripts/seed-demo.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.0",
