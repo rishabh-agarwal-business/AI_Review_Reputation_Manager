@@ -51,7 +51,7 @@ SSL mode **Full (strict)**. The stack sets `TRUST_PROXY_HOPS=2` for Cloudflare +
 
 - Make yourself platform admin: sign up, then in ECS run a one-off Fargate task from the api task definition
   (same subnets and security group as ApiService) with command override
-  `node,dist/scripts/grant-admin.js,support@ratingbadhao.in`. Sign out and in again.
+  `node,dist/scripts/grant-admin.js,admin@ratingbadhao.in`. Sign out and in again.
 - Webhooks:
   - Meta WhatsApp → `https://app.ratingbadhao.in/api/webhooks/whatsapp`
   - Razorpay → `https://app.ratingbadhao.in/api/webhooks/razorpay` (events: `subscription.*`)
