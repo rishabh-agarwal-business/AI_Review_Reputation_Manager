@@ -63,7 +63,7 @@ export function HeroTimeline() {
   const posted = phase >= FINAL;
 
   return (
-    <figure className="theme-light relative w-full max-w-md rounded-[1.25rem] bg-card p-5 text-ink shadow-[0_30px_80px_-20px_rgba(0,0,0,0.55)] sm:p-6" aria-label="Example: one review, start to finish">
+    <figure className="relative w-full max-w-md rounded-[1.25rem] border border-transparent bg-card p-5 text-ink dark:border-white/10 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.55)] sm:p-6" aria-label="Example: one review, start to finish">
       <figcaption className="flex items-center justify-between border-b border-line pb-3">
         <span className="font-semibold">Sharma Dental, Haldwani</span>
         <span className="text-sm text-slate">Today</span>

@@ -38,7 +38,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             ))}
           </ul>
         </div>
-        <figure className="theme-light relative max-w-md rounded-[var(--radius-panel)] bg-white p-5 text-ink shadow-2xl shadow-black/30">
+        <figure className="relative max-w-md rounded-[var(--radius-panel)] border border-transparent bg-card p-5 text-ink shadow-2xl shadow-black/30 dark:border-white/10">
           <div className="flex items-center justify-between">
             <span className="font-semibold">Neha Rawat</span>
             <Stars value={5} size={16} />

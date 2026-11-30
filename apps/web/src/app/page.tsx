@@ -46,12 +46,13 @@ const FAQ = [
 
 function AlertMock() {
   return (
-    <div className="theme-light w-full max-w-sm rounded-[1.1rem] bg-[#e7ded3] p-4 shadow-xl shadow-black/10">
-      <div className="rounded-[0.9rem] rounded-tl-sm bg-white p-3.5 text-[#15173a] shadow-sm">
+    <div className="w-full max-w-sm rounded-[1.1rem] bg-[#e7ded3] p-4 shadow-xl shadow-black/10 dark:bg-[#0b141a]">
+      {/* WhatsApp chat colours, in its light and dark look. */}
+      <div className="rounded-[0.9rem] rounded-tl-sm bg-white p-3.5 text-[#15173a] shadow-sm dark:bg-[#1f2c34] dark:text-[#e9edef]">
         <p className="text-sm font-semibold text-chilli">New 1★ review at Sharma Dental, Kathgodam</p>
         <p className="mt-1 text-sm">“Waited 50 minutes past my appointment. Nobody told us anything.”</p>
         <p className="mt-2 text-sm">A calm reply is drafted. Open it: ratingbadhao.in/rv/8f2k</p>
-        <p className="mt-1 text-right text-xs text-slate">2:14 pm</p>
+        <p className="mt-1 text-right text-xs text-slate dark:text-[#8696a0]">2:14 pm</p>
       </div>
     </div>
   );
