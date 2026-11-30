@@ -13,39 +13,39 @@ const POINTS: [string, string, string][] = [
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh bg-paper lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:overflow-hidden">
-      <aside className="relative hidden overflow-hidden bg-night text-white lg:flex lg:h-dvh lg:flex-col lg:gap-8 lg:p-12 xl:px-16" aria-label="Why Rating Badhao">
+      <aside className="relative hidden overflow-hidden bg-night text-white lg:flex lg:h-dvh lg:flex-col lg:p-12 xl:px-16 short:py-9" aria-label="Why Rating Badhao">
         <div className="hero-glow pointer-events-none absolute inset-0" aria-hidden="true" />
         <Link href="/" className="relative self-start">
           <Mark inverted />
         </Link>
-        <div className="relative my-auto max-w-lg">
-          <p className="text-[clamp(1.75rem,2.6vw,2.5rem)] font-bold leading-tight tracking-[-0.02em]">
+        <div className="relative mt-14 max-w-lg short:mt-9">
+          <p className="text-[clamp(1.75rem,2.6vw,2.5rem)] font-bold leading-tight short:text-[clamp(1.5rem,2.2vw,2rem)] tracking-[-0.02em]">
             Every review answered, in your voice, before the next customer walks in.
           </p>
-          <ul className="mt-8 space-y-5">
+          <ul className="mt-8 space-y-5 short:mt-6 short:space-y-3.5">
             {POINTS.map(([d, t, s]) => (
               <li key={t} className="flex gap-4">
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/10 text-marigold" aria-hidden="true">
+                <span className="grid size-11 short:size-10 shrink-0 place-items-center rounded-xl bg-white/10 text-marigold" aria-hidden="true">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                     <path d={d} />
                   </svg>
                 </span>
                 <span>
                   <span className="block font-semibold">{t}</span>
-                  <span className="text-white/70">{s}</span>
+                  <span className="text-white/70 short:text-sm">{s}</span>
                 </span>
               </li>
             ))}
           </ul>
         </div>
-        {/* The example card only shows when there is room for it, so the panel never scrolls. */}
-        <figure className="relative max-w-md rounded-[var(--radius-panel)] border border-transparent bg-card p-5 text-ink shadow-2xl shadow-black/30 dark:border-white/10 [@media(max-height:780px)]:hidden">
+        {/* The example card follows the points; it only drops out on very short windows so the panel never scrolls. */}
+        <figure className="relative mt-12 max-w-md rounded-[var(--radius-panel)] border border-transparent bg-card p-5 text-ink shadow-2xl shadow-black/30 dark:border-white/10 short:mt-8 short:p-4 [@media(max-height:620px)]:hidden">
           <div className="flex items-center justify-between">
             <span className="font-semibold">Neha Rawat</span>
             <Stars value={5} size={16} />
           </div>
-          <blockquote className="mt-2 text-slate">Dr. Sharma ne bahut aaram se root canal kiya. Bilkul dard nahi hua!</blockquote>
-          <figcaption className="mt-4 border-l-2 border-brand pl-3">
+          <blockquote className="mt-2 text-slate short:text-sm">Dr. Sharma ne bahut aaram se root canal kiya. Bilkul dard nahi hua!</blockquote>
+          <figcaption className="mt-4 short:mt-3 border-l-2 border-brand pl-3">
             <span className="block text-sm font-semibold text-brand-ink">Reply drafted by Rating Badhao</span>
             <span className="block text-sm">Thank you Neha ji! Aapka bharosa hamare liye sab kuch hai. Next check-up pe milte hain.</span>
           </figcaption>
