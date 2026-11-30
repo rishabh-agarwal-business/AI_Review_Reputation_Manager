@@ -110,6 +110,30 @@ export const outboundMessages = pgTable(
   ],
 );
 
-export const coreSchema = { tenants, users, memberships, sessions, outboundMessages };
+/** Every LLM call: for cost tracking, plan limits, debugging and an audit trail of AI-written text. */
+export const aiGenerations = pgTable(
+  'ai_generations',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id').references(() => tenants.id, { onDelete: 'cascade' }),
+    feature: text('feature').notNull(),
+    provider: text('provider').notNull(),
+    model: text('model').notNull(),
+    status: text('status', { enum: ['ok', 'error', 'rejected'] }).notNull(),
+    input: jsonb('input').$type<{ system: string; prompt: string }>().notNull(),
+    output: text('output'),
+    error: text('error'),
+    inputTokens: integer('input_tokens'),
+    outputTokens: integer('output_tokens'),
+    latencyMs: integer('latency_ms'),
+    simulated: boolean('simulated').notNull().default(false),
+    refType: text('ref_type'),
+    refId: uuid('ref_id'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('ai_generations_tenant_idx').on(t.tenantId, t.createdAt), index('ai_generations_ref_idx').on(t.refType, t.refId)],
+);
+
+export const coreSchema = { tenants, users, memberships, sessions, outboundMessages, aiGenerations };
 
 export const columns = { id, createdAt, updatedAt };

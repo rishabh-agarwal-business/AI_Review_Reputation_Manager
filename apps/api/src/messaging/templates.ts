@@ -30,5 +30,21 @@ export function buildTemplates(config: ConfigService): TemplateRegistry {
       preview: (v) =>
         `Hi ${v.customerName || 'there'}, thank you for visiting ${v.businessName}! How was your experience? ${v.link}`,
     },
+    bad_review_alert: {
+      whatsapp: {
+        name: env('WA_TEMPLATE_BAD_REVIEW_ALERT') ?? 'bad_review_alert',
+        language: 'en',
+        body: (v) => [v.rating!, v.place!, v.reviewer!, v.snippet!, v.link!],
+      },
+      preview: (v) => `New ${v.rating}-star review for ${v.place} from ${v.reviewer}: "${v.snippet}" Reply now: ${v.link}`,
+    },
+    feedback_alert: {
+      whatsapp: {
+        name: env('WA_TEMPLATE_FEEDBACK_ALERT') ?? 'feedback_alert',
+        language: 'en',
+        body: (v) => [v.rating!, v.place!, v.reviewer!, v.snippet!, v.link!],
+      },
+      preview: (v) => `Private feedback (${v.rating}★) for ${v.place} from ${v.reviewer}: "${v.snippet}" ${v.link}`,
+    },
   };
 }

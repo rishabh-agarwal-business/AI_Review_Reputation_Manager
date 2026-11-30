@@ -8,3 +8,4 @@ export * from './auth';
 export * from './storage';
 export * from './jobs';
 export * from './messaging';
+export * from './ai';

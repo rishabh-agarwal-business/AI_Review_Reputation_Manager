@@ -1,5 +1,5 @@
 import { columns, tenants } from '@platform/core';
-import { boolean, index, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { boolean, index, integer, jsonb, pgTable, real, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 const { id, createdAt, updatedAt } = columns;
 const tenantRef = () =>
@@ -20,6 +20,8 @@ export const businesses = pgTable('businesses', {
   replyTone: text('reply_tone').notNull().default('warm'),
   replyLanguage: text('reply_language').notNull().default('en'),
   replySignature: text('reply_signature'),
+  /** Post AI replies to new 4–5 star reviews automatically (Growth plan). */
+  autoReplyPositive: boolean('auto_reply_positive').notNull().default(false),
   onboardingCompletedAt: timestamp('onboarding_completed_at', { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
@@ -38,6 +40,10 @@ export const locations = pgTable(
     googleLocationName: text('google_location_name'),
     googlePlaceId: text('google_place_id'),
     googleReviewUrl: text('google_review_url'),
+    googleRating: real('google_rating'),
+    googleReviewCount: integer('google_review_count'),
+    reviewsSyncedAt: timestamp('reviews_synced_at', { withTimezone: true }),
+    syncError: text('sync_error'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -156,6 +162,62 @@ export const feedback = pgTable(
   (t) => [index('feedback_tenant_created_idx').on(t.tenantId, t.createdAt)],
 );
 
+/** Google reviews, synced from Business Profile. */
+export const reviews = pgTable(
+  'reviews',
+  {
+    id: id(),
+    tenantId: tenantRef(),
+    locationId: uuid('location_id')
+      .notNull()
+      .references(() => locations.id, { onDelete: 'cascade' }),
+    /** Full resource name: accounts/{a}/locations/{l}/reviews/{r} */
+    googleName: text('google_name').notNull().unique(),
+    reviewerName: text('reviewer_name'),
+    reviewerPhotoUrl: text('reviewer_photo_url'),
+    rating: smallint('rating').notNull(),
+    comment: text('comment'),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }).notNull(),
+    googleUpdatedAt: timestamp('google_updated_at', { withTimezone: true }).notNull(),
+    replyComment: text('reply_comment'),
+    repliedAt: timestamp('replied_at', { withTimezone: true }),
+    replySource: text('reply_source', { enum: ['google', 'app', 'auto'] }),
+    sentiment: text('sentiment', { enum: ['positive', 'neutral', 'negative'] }),
+    topics: jsonb('topics').$type<string[]>(),
+    staffMentioned: jsonb('staff_mentioned').$type<string[]>(),
+    alertedAt: timestamp('alerted_at', { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index('reviews_tenant_reviewed_idx').on(t.tenantId, t.reviewedAt),
+    index('reviews_tenant_location_idx').on(t.tenantId, t.locationId),
+  ],
+);
+
+/** AI drafts and posted replies, so every AI-written reply is traceable. */
+export const reviewReplies = pgTable(
+  'review_replies',
+  {
+    id: id(),
+    tenantId: tenantRef(),
+    reviewId: uuid('review_id')
+      .notNull()
+      .references(() => reviews.id, { onDelete: 'cascade' }),
+    text: text('text').notNull(),
+    language: text('language').notNull(),
+    status: text('status', { enum: ['draft', 'posted', 'failed'] }).notNull().default('draft'),
+    aiGenerationId: uuid('ai_generation_id'),
+    /** True when the posted text differs from the AI draft. */
+    edited: boolean('edited').notNull().default(false),
+    postedByUserId: uuid('posted_by_user_id'),
+    postedAt: timestamp('posted_at', { withTimezone: true }),
+    error: text('error'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('review_replies_review_idx').on(t.reviewId)],
+);
+
 export const productSchema = {
   businesses,
   locations,
@@ -164,4 +226,6 @@ export const productSchema = {
   reviewRequests,
   funnelVisits,
   feedback,
+  reviews,
+  reviewReplies,
 };

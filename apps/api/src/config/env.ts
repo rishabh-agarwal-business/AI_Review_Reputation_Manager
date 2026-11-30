@@ -9,6 +9,10 @@ export const envSchema = coreEnvSchema.extend({
   WA_TEMPLATE_REVIEW_REQUEST: z.string().default('review_request'),
   WA_TEMPLATE_LANGUAGE: z.string().default('en'),
   MSG91_FLOW_REVIEW_REQUEST: z.string().optional(),
+  WA_TEMPLATE_BAD_REVIEW_ALERT: z.string().default('bad_review_alert'),
+  WA_TEMPLATE_FEEDBACK_ALERT: z.string().default('feedback_alert'),
+  /** Minutes between Google review syncs. */
+  REVIEW_SYNC_MINUTES: z.coerce.number().int().min(2).default(10),
 });
 
 export type Env = z.infer<typeof envSchema>;

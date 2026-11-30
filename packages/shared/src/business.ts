@@ -22,6 +22,7 @@ export const updateBusinessSchema = createBusinessSchema.partial().extend({
   replyLanguage: z.enum(REPLY_LANGUAGES).optional(),
   replySignature: z.string().trim().max(80).optional(),
   logoUrl: z.string().url().optional(),
+  autoReplyPositive: z.boolean().optional(),
 });
 export type UpdateBusinessInput = z.infer<typeof updateBusinessSchema>;
 

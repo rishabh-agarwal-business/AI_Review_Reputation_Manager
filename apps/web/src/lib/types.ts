@@ -9,6 +9,7 @@ export interface Business {
   replyTone: string;
   replyLanguage: string;
   replySignature: string | null;
+  autoReplyPositive: boolean;
   onboardingCompletedAt: string | null;
   google: { connected: boolean; email?: string | null; status?: string };
   counts: { locations: number; staff: number };

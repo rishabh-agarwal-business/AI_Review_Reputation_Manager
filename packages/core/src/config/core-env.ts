@@ -50,6 +50,15 @@ export const coreEnvSchema = z.object({
   // MSG91 SMS (DLT-registered templates). Unset = SMS is simulated and logged.
   MSG91_AUTH_KEY: z.string().optional(),
 
+  // LLM provider behind the platform AI service. No key = simulated output (development).
+  AI_PROVIDER: z.enum(['anthropic', 'openai', 'gemini']).default('anthropic'),
+  AI_API_KEY: z.string().optional(),
+  /** Model for user-facing writing (reply drafts, reports). */
+  AI_MODEL_WRITE: z.string().optional(),
+  /** Small, cheap model for classification (sentiment, topics). */
+  AI_MODEL_FAST: z.string().optional(),
+  AI_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
+
   STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
   STORAGE_LOCAL_DIR: z.string().default('./uploads'),
   AWS_REGION: z.string().default('ap-south-1'),

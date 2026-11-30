@@ -23,7 +23,8 @@ export default function SettingsPage() {
 
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = Object.fromEntries(new FormData(e.currentTarget));
+    const form = new FormData(e.currentTarget);
+    const f = { ...Object.fromEntries(form), autoReplyPositive: form.get('autoReplyPositive') === 'on' };
     setFields({});
     setError(null);
     setSaved(false);
@@ -134,6 +135,13 @@ export default function SettingsPage() {
             </select>
           </div>
         </div>
+        <label className="flex items-start gap-3">
+          <input type="checkbox" name="autoReplyPositive" defaultChecked={biz.autoReplyPositive} className="mt-1 size-4 accent-ink" />
+          <span>
+            <span className="font-semibold">Reply to 4–5 star reviews automatically</span>
+            <span className="hint block">AI writes and posts a thank-you a few minutes after the review arrives. 1–3 star reviews always wait for you.</span>
+          </span>
+        </label>
         <Field
           label="Sign replies as"
           name="replySignature"
