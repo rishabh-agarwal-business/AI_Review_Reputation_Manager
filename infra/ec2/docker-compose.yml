@@ -3,7 +3,7 @@
 #   web  → 127.0.0.1:3100   (Next.js)
 #   api  → 127.0.0.1:4100   (NestJS API + background workers in one process, to save memory)
 #   redis (private)         (BullMQ queues; separate from any other app's Redis)
-# Database: a separate `ratingbadhao` database on the existing RDS instance (see README.md here).
+# Database: RDS PostgreSQL `ratingbadhao-db` (see README.md here).
 name: ratingbadhao
 
 x-logging: &logging

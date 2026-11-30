@@ -3,7 +3,7 @@
 Rating Badhao runs on its own t4g.small (arm64, Mumbai, Ubuntu Server 24.04 LTS), instance `ratingbadhao-prod`:
 
 - `docker-compose.yml`: web (127.0.0.1:3100), api + background workers (127.0.0.1:4100), its own Redis
-- separate `ratingbadhao` database and user on the existing RDS PostgreSQL instance (its security group allows `ratingbadhao-web`)
+- its own RDS PostgreSQL (`ratingbadhao-db`, db.t4g.micro), app user `ratingbadhao`, reachable only from this instance
 - `nginx-ratingbadhao.conf`: Cloudflare (proxied, Full strict, Origin Certificate) → nginx → containers
 - `deploy.sh`: pulls an image tag from ECR and restarts; GitHub Actions (`deploy-ec2.yml`) runs it through SSM
 - `env.example`: copy to `/opt/ratingbadhao/.env` (chmod 600) and fill in
