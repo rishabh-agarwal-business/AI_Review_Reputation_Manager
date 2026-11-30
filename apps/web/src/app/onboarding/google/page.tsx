@@ -7,6 +7,7 @@ import useSWR from 'swr';
 import { FormError } from '@/components/Field';
 import { api, ApiError, fetcher } from '@/lib/api';
 import type { GoogleLocation, Location } from '@/lib/types';
+import { Select } from '@/components/Select';
 
 interface GoogleStatus {
   configured: boolean;
@@ -132,21 +133,14 @@ function LinkLocations({ branches, onLinked }: { branches: Location[]; onLinked:
             ) : (
               <label className="flex items-center gap-2 text-sm">
                 <span className="sr-only">Link {g.title} to branch</span>
-                <select
-                  className="field py-1.5"
-                  defaultValue=""
+                <Select
+                  size="sm"
+                  aria-label="Link to branch"
+                  placeholder="Link to branch…"
                   disabled={busy === g.googleLocationName}
-                  onChange={(e) => e.target.value && link(g, e.target.value)}
-                >
-                  <option value="" disabled>
-                    Link to branch…
-                  </option>
-                  {branches.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(v) => v && link(g, v)}
+                  options={branches.map((b) => ({ value: b.id, label: b.name }))}
+                />
               </label>
             )}
           </div>

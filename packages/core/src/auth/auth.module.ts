@@ -8,9 +8,10 @@ import { AuthCookies } from './auth-cookies.service';
 import { AuthController } from './auth.controller';
 import { AuthGuard } from './auth.guard';
 import { AuthService } from './auth.service';
+import { GoogleSignInService } from './google-signin.service';
 
 /**
- * Email + password auth with short-lived JWT access tokens and rotating refresh sessions,
+ * Email + password and Google (OIDC) auth with short-lived JWT access tokens and rotating refresh sessions,
  * plus multi-tenant membership checks. Registers AuthGuard globally.
  */
 @Global()
@@ -25,7 +26,7 @@ import { AuthService } from './auth.service';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, AuthCookies, TenancyService, CryptoService, AuthGuard, { provide: APP_GUARD, useClass: AuthGuard }],
+  providers: [AuthService, AuthCookies, GoogleSignInService, TenancyService, CryptoService, AuthGuard, { provide: APP_GUARD, useClass: AuthGuard }],
   exports: [AuthService, AuthCookies, TenancyService, CryptoService, JwtModule],
 })
 export class AuthModule {}

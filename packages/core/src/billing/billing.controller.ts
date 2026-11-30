@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Logger, Param, ParseUUIDPipe, Post, Put, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Logger, Param, ParseUUIDPipe, Post, Put, Query, Req } from '@nestjs/common';
 import type { RawBodyRequest } from '@nestjs/common';
 import { ForbiddenException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -29,6 +29,10 @@ const subscribeSchema = z.object({
   plan: z.string().min(1),
   interval: z.enum(['monthly', 'yearly']),
   quantity: z.coerce.number().int().min(1).max(100).default(1),
+});
+const invoiceListQuery = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(10),
 });
 const verifySchema = z.object({
   razorpay_payment_id: z.string(),
@@ -100,8 +104,8 @@ export class BillingController {
 
   @RequireTenant()
   @Get('invoices')
-  invoices(@CurrentTenant() t: TenantRequestContext) {
-    return this.billing.listInvoices(t.tenantId);
+  invoices(@CurrentTenant() t: TenantRequestContext, @Query(new ZodPipe(invoiceListQuery)) q: z.infer<typeof invoiceListQuery>) {
+    return this.billing.listInvoices(t.tenantId, q);
   }
 
   @RequireTenant()

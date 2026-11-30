@@ -84,7 +84,7 @@ function Funnel({ slug }: { slug: string }) {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={data.logoUrl} alt="" className="size-12 rounded-[var(--radius-field)] border border-line bg-white object-contain" />
         ) : (
-          <span className="grid size-12 place-items-center rounded-[var(--radius-field)] bg-ink text-xl font-bold text-white" aria-hidden="true">
+          <span className="grid size-12 place-items-center rounded-[var(--radius-field)] bg-ink text-xl font-bold text-on-ink" aria-hidden="true">
             {data.businessName[0]}
           </span>
         )}

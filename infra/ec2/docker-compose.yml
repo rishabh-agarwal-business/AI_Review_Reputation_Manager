@@ -1,0 +1,62 @@
+# Rating Badhao on its own EC2 instance (t4g.small, arm64, Mumbai).
+# Lives in /opt/ratingbadhao on the server. Ports bind to 127.0.0.1 only; nginx in front does TLS and routing.
+#   web  → 127.0.0.1:3100   (Next.js)
+#   api  → 127.0.0.1:4100   (NestJS API + background workers in one process, to save memory)
+#   redis (private)         (BullMQ queues; separate from any other app's Redis)
+# Database: a separate `ratingbadhao` database on the existing RDS instance (see README.md here).
+name: ratingbadhao
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: '10m', max-file: '5' }
+
+services:
+  api:
+    image: ${ECR_REGISTRY}/rrm-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: '4000'
+      REDIS_URL: redis://redis:6379
+      WORKERS_ENABLED: 'true'
+      RUN_MIGRATIONS: 'true'
+      STORAGE_DRIVER: local
+      STORAGE_LOCAL_DIR: /data/uploads
+      # Cloudflare (proxied) → nginx → api
+      TRUST_PROXY_HOPS: '2'
+    volumes: [uploads:/data/uploads]
+    ports: ['127.0.0.1:4100:4000']
+    depends_on: [redis]
+    mem_limit: 700m
+    logging: *logging
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:4000/api/health']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  web:
+    image: ${ECR_REGISTRY}/rrm-web:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      # Fallback only: nginx sends /api/* straight to the api container.
+      API_ORIGIN: http://api:4000
+    ports: ['127.0.0.1:3100:3000']
+    depends_on: [api]
+    mem_limit: 400m
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # Queues must never be evicted; AOF keeps scheduled jobs across restarts.
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory', '100mb', '--maxmemory-policy', 'noeviction']
+    volumes: [redisdata:/data]
+    mem_limit: 150m
+    logging: *logging
+
+volumes:
+  uploads:
+  redisdata:

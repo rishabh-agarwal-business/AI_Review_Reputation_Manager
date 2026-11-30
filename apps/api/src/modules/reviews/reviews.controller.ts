@@ -13,6 +13,9 @@ const listQuery = z.object({
   id: z.string().uuid().optional(),
   rating: z.coerce.number().int().min(1).max(5).optional(),
   maxRating: z.coerce.number().int().min(1).max(5).optional(),
+  /** Free text: matches the review text or the reviewer's name. */
+  q: z.string().trim().max(100).optional(),
+  sentiment: z.enum(['positive', 'neutral', 'negative']).optional(),
   replied: z
     .enum(['true', 'false'])
     .optional()

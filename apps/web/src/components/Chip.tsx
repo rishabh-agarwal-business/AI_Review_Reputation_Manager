@@ -1,6 +1,6 @@
 const TONES = {
   muted: 'bg-paper text-slate border-line',
-  info: 'bg-white text-ink border-ink/20',
+  info: 'bg-card text-ink border-ink/20',
   good: 'bg-leaf-soft text-leaf border-leaf/20',
   bad: 'bg-chilli-soft text-chilli border-chilli/20',
 } as const;

@@ -10,6 +10,10 @@ const listQuery = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
 });
+const auditQuery = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+});
 const statusSchema = z.object({ status: z.enum(['active', 'suspended']), reason: z.string().max(300).optional() });
 const trialSchema = z.object({ days: z.number().int().min(1).max(90) });
 
@@ -32,8 +36,8 @@ export class AdminController {
   }
 
   @Get('tenants/:id/audit')
-  audit(@Param('id', ParseUUIDPipe) id: string) {
-    return this.admin.auditLog(id);
+  audit(@Param('id', ParseUUIDPipe) id: string, @Query(new ZodPipe(auditQuery)) q: z.infer<typeof auditQuery>) {
+    return this.admin.auditLog(id, q);
   }
 
   @HttpCode(204)

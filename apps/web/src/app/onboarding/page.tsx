@@ -7,6 +7,7 @@ import { Field, FormError } from '@/components/Field';
 import { api, ApiError, fieldErrors } from '@/lib/api';
 import { CATEGORY_LABELS } from '@/lib/labels';
 import { useSession } from '@/lib/session';
+import { Select } from '@/components/Select';
 
 export default function BusinessStep() {
   const router = useRouter();
@@ -56,13 +57,12 @@ export default function BusinessStep() {
           <label htmlFor="category" className="label">
             Type of business
           </label>
-          <select id="category" name="category" className="field" defaultValue="clinic">
-            {BUSINESS_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {CATEGORY_LABELS[c]}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="category"
+            name="category"
+            defaultValue="clinic"
+            options={BUSINESS_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] }))}
+          />
         </div>
         <Field label="City" name="city" placeholder="Rudrapur" required error={fields.city} />
         <Field

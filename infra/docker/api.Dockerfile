@@ -32,7 +32,8 @@ COPY --from=build /app/apps/api/package.json apps/api/
 COPY --from=build /app/apps/api/dist apps/api/dist
 COPY --from=build /app/apps/api/drizzle apps/api/drizzle
 COPY infra/docker/api-entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh && chown -R node:node /app
+# /data/uploads: owned by node so a Docker volume mounted there is writable (local storage on EC2).
+RUN chmod +x /entrypoint.sh && chown -R node:node /app && mkdir -p /data/uploads && chown node:node /data/uploads
 USER node
 WORKDIR /app/apps/api
 EXPOSE 4000

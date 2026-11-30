@@ -16,7 +16,8 @@ async function bootstrap() {
   });
   const config = app.get(ConfigService);
 
-  app.set('trust proxy', 1); // behind the ALB
+  // Proxies in front of the API: 1 = AWS ALB only, 2 = Cloudflare (proxied) + ALB. Wrong values break per-IP rate limits.
+  app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS ?? 1));
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(cookieParser());
   app.setGlobalPrefix('api');

@@ -288,12 +288,19 @@ export class BillingService {
     });
   }
 
-  listInvoices(tenantId: string) {
-    return this.db
-      .select({ id: invoices.id, number: invoices.number, total: invoices.total, description: invoices.description, issuedAt: invoices.issuedAt })
-      .from(invoices)
-      .where(eq(invoices.tenantId, tenantId))
-      .orderBy(desc(invoices.issuedAt));
+  async listInvoices(tenantId: string, q: { page: number; pageSize: number } = { page: 1, pageSize: 10 }) {
+    const where = eq(invoices.tenantId, tenantId);
+    const [items, [count]] = await Promise.all([
+      this.db
+        .select({ id: invoices.id, number: invoices.number, total: invoices.total, description: invoices.description, issuedAt: invoices.issuedAt })
+        .from(invoices)
+        .where(where)
+        .orderBy(desc(invoices.issuedAt), desc(invoices.id))
+        .limit(q.pageSize)
+        .offset((q.page - 1) * q.pageSize),
+      this.db.select({ total: sql<number>`count(*)::int` }).from(invoices).where(where),
+    ]);
+    return { items, total: count?.total ?? 0, page: q.page, pageSize: q.pageSize };
   }
 
   async invoice(tenantId: string, id: string) {

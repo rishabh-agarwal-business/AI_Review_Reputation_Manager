@@ -4,8 +4,12 @@ import { FormEvent, useState } from 'react';
 import useSWR from 'swr';
 import { clean } from '@/components/BranchesEditor';
 import { Field, FormError } from '@/components/Field';
+import { paginate, Pager } from '@/components/Pager';
 import { api, ApiError, fetcher, fieldErrors } from '@/lib/api';
 import type { Location, StaffMember } from '@/lib/types';
+import { Select } from '@/components/Select';
+
+const STAFF_PAGE_SIZE = 8;
 
 export function StaffEditor() {
   const { data, mutate } = useSWR<StaffMember[]>('/staff', fetcher);
@@ -13,6 +17,13 @@ export function StaffEditor() {
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [query, setQuery] = useState('');
+  const filtered = (data ?? []).filter((s) => {
+    const q = query.trim().toLowerCase();
+    return !q || s.name.toLowerCase().includes(q) || (s.phone ?? '').includes(q);
+  });
+  const visible = paginate(filtered, page, STAFF_PAGE_SIZE);
 
   async function add(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -58,9 +69,27 @@ export function StaffEditor() {
         Each person gets a private link to send review requests from their phone. No password needed.
       </p>
       <FormError message={error} />
-      {data && data.length > 0 && (
+      {data && data.length > STAFF_PAGE_SIZE && (
+        <div className="mt-3">
+          <label htmlFor="staff-search" className="sr-only">
+            Search staff
+          </label>
+          <input
+            id="staff-search"
+            className="field max-w-xs"
+            placeholder="Search by name or phone"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
+          />
+        </div>
+      )}
+      {data && data.length > 0 && filtered.length === 0 && <p className="mt-3 text-slate">No staff match “{query}”.</p>}
+      {visible.length > 0 && (
         <ul className="panel mt-3 divide-y divide-line">
-          {data.map((s) => (
+          {visible.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
               <div className={s.active ? '' : 'opacity-60'}>
                 <p className="font-semibold">
@@ -83,6 +112,7 @@ export function StaffEditor() {
           ))}
         </ul>
       )}
+      <Pager page={page} pageSize={STAFF_PAGE_SIZE} total={filtered.length} onPage={setPage} noun="staff" />
       <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={add} noValidate>
         <Field label="Name" name="name" placeholder="Pooja" error={fields.name} />
         <Field label="Phone (optional)" name="phone" type="tel" placeholder="+91 98765 00000" error={fields.phone} />
@@ -90,14 +120,12 @@ export function StaffEditor() {
           <label htmlFor="locationId" className="label">
             Branch
           </label>
-          <select id="locationId" name="locationId" className="field" defaultValue="">
-            <option value="">All branches</option>
-            {branches?.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="locationId"
+            name="locationId"
+            defaultValue=""
+            options={[{ value: '', label: 'All branches' }, ...(branches ?? []).map((b) => ({ value: b.id, label: b.name }))]}
+          />
         </div>
         <div className="flex items-end">
           <button className="btn-secondary w-full sm:w-auto">Add staff member</button>

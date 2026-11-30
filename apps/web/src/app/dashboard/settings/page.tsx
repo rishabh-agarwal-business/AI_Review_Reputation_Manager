@@ -8,6 +8,7 @@ import { Field, FormError } from '@/components/Field';
 import { api, ApiError, fetcher, fieldErrors } from '@/lib/api';
 import { CATEGORY_LABELS } from '@/lib/labels';
 import type { Business } from '@/lib/types';
+import { Select } from '@/components/Select';
 
 const TONES = { warm: 'Warm', friendly: 'Friendly', professional: 'Professional', formal: 'Formal' };
 const LANGUAGES = { en: 'English', hi: 'Hindi', hinglish: 'Hinglish' };
@@ -96,13 +97,12 @@ export default function SettingsPage() {
           <label htmlFor="category" className="label">
             Type of business
           </label>
-          <select id="category" name="category" className="field" defaultValue={biz.category}>
-            {BUSINESS_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {CATEGORY_LABELS[c]}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="category"
+            name="category"
+            defaultValue={biz.category}
+            options={BUSINESS_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] }))}
+          />
         </div>
         <Field label="City" name="city" defaultValue={biz.city} error={fields.city} />
         <Field label="WhatsApp for alerts" name="ownerWhatsapp" type="tel" defaultValue={biz.ownerWhatsapp} error={fields.ownerWhatsapp} />
@@ -114,25 +114,23 @@ export default function SettingsPage() {
             <label htmlFor="replyTone" className="label">
               Tone
             </label>
-            <select id="replyTone" name="replyTone" className="field" defaultValue={biz.replyTone}>
-              {Object.entries(TONES).map(([v, l]) => (
-                <option key={v} value={v}>
-                  {l}
-                </option>
-              ))}
-            </select>
+            <Select
+              id="replyTone"
+              name="replyTone"
+              defaultValue={biz.replyTone}
+              options={Object.entries(TONES).map(([v, l]) => ({ value: v, label: l }))}
+            />
           </div>
           <div>
             <label htmlFor="replyLanguage" className="label">
               Default language
             </label>
-            <select id="replyLanguage" name="replyLanguage" className="field" defaultValue={biz.replyLanguage}>
-              {Object.entries(LANGUAGES).map(([v, l]) => (
-                <option key={v} value={v}>
-                  {l}
-                </option>
-              ))}
-            </select>
+            <Select
+              id="replyLanguage"
+              name="replyLanguage"
+              defaultValue={biz.replyLanguage}
+              options={Object.entries(LANGUAGES).map(([v, l]) => ({ value: v, label: l }))}
+            />
           </div>
         </div>
         <label className="flex items-start gap-3">

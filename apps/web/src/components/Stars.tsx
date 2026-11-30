@@ -36,11 +36,11 @@ const REPLY_BUBBLE =
 /** Logo: the customer's review (gold bubble with a star) and the business's reply (dark bubble). */
 export function LogoIcon({ size = 32, inverted = false }: { size?: number; inverted?: boolean }) {
   const reply = inverted ? '#ffffff' : 'var(--color-ink)';
-  const lines = inverted ? 'var(--color-ink)' : '#ffffff';
+  const lines = inverted ? '#16213e' : 'var(--color-on-ink)';
   return (
     <svg width={(size * 38) / 36} height={size} viewBox="0 0 38 36" aria-hidden="true">
       <path d={REVIEW_BUBBLE} fill="var(--color-marigold)" />
-      <path d={REVIEW_STAR} fill="var(--color-ink)" />
+      <path d={REVIEW_STAR} fill="#16213e" />
       <path d={REPLY_BUBBLE} fill={reply} />
       <path d="M21.5 23h9M21.5 26.5h6" stroke={lines} strokeWidth={1.8} strokeLinecap="round" />
     </svg>
@@ -49,11 +49,11 @@ export function LogoIcon({ size = 32, inverted = false }: { size?: number; inver
 
 export function Mark({ className = '', inverted = false }: { className?: string; inverted?: boolean }) {
   return (
-    <span className={`inline-flex items-center gap-2.5 ${inverted ? 'text-white' : 'text-ink'} ${className}`} aria-label="Review Manager">
+    <span className={`inline-flex items-center gap-2.5 ${inverted ? 'text-white' : 'text-ink'} ${className}`} aria-label="Rating Badhao">
       <LogoIcon inverted={inverted} />
       <span className="text-xl leading-none tracking-tight" aria-hidden="true">
-        <span className="font-bold">Review</span>
-        <span className={`font-semibold ${inverted ? 'text-white/70' : 'text-slate'}`}>Manager</span>
+        <span className="font-bold">Rating</span>
+        <span className={`font-semibold ${inverted ? 'text-white/70' : 'text-slate'}`}>Badhao</span>
       </span>
     </span>
   );

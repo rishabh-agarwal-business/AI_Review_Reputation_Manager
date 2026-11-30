@@ -1,0 +1,94 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { Mark } from '@/components/Stars';
+import { ThemeToggle } from '@/components/ThemeToggle';
+
+const LINKS = [
+  ['#how', 'How it works'],
+  ['#features', 'Features'],
+  ['#pricing', 'Pricing'],
+  ['#faq', 'FAQ'],
+] as const;
+
+/** Sticky top bar. Turns solid once the page scrolls past the hero's top edge. */
+export function LandingNav() {
+  const [solid, setSolid] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setSolid(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    // Signed-in visitors get a shortcut to their dashboard instead of "Sign in".
+    fetch('/api/auth/me', { credentials: 'include' })
+      .then((r) => setSignedIn(r.ok))
+      .catch(() => undefined);
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  return (
+    <header
+      className={`fixed inset-x-0 top-0 z-30 transition-colors duration-300 ${
+        solid || open ? 'border-b border-white/10 bg-night/95 backdrop-blur' : 'bg-transparent'
+      }`}
+    >
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5">
+        <Link href="/" aria-label="Rating Badhao home">
+          <Mark inverted />
+        </Link>
+        <nav className="hidden items-center gap-7 text-white/75 md:flex" aria-label="Sections">
+          {LINKS.map(([href, label]) => (
+            <a key={href} href={href} className="hover:text-white">
+              {label}
+            </a>
+          ))}
+        </nav>
+        <div className="flex items-center gap-2">
+          <ThemeToggle variant="inverted" />
+          {signedIn ? (
+            <Link href="/dashboard" className="btn bg-marigold py-2 text-[#16213e] hover:bg-[#f2b53a]">
+              Open dashboard
+            </Link>
+          ) : (
+            <>
+              <Link href="/login" className="btn hidden px-3 py-2 text-white/85 hover:text-white sm:inline-flex">
+                Sign in
+              </Link>
+              <Link href="/signup" className="btn bg-marigold py-2 text-[#16213e] hover:bg-[#f2b53a]">
+                Start free trial
+              </Link>
+            </>
+          )}
+          <button
+            className="inline-flex size-10 items-center justify-center rounded-full text-white md:hidden"
+            aria-expanded={open}
+            aria-controls="mobile-sections"
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            onClick={() => setOpen((o) => !o)}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d={open ? 'M6 6l12 12M18 6L6 18' : 'M4 7h16M4 12h16M4 17h16'} />
+            </svg>
+          </button>
+        </div>
+      </div>
+      {open && (
+        <nav id="mobile-sections" className="border-t border-white/10 px-5 pb-4 md:hidden" aria-label="Sections">
+          {LINKS.map(([href, label]) => (
+            <a key={href} href={href} onClick={() => setOpen(false)} className="block py-2.5 text-white/85">
+              {label}
+            </a>
+          ))}
+          {!signedIn && (
+            <Link href="/login" className="block py-2.5 font-semibold text-white">
+              Sign in
+            </Link>
+          )}
+        </nav>
+      )}
+    </header>
+  );
+}

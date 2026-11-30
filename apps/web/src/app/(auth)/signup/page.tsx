@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FormEvent, useState } from 'react';
 import { Field, FormError } from '@/components/Field';
+import { GoogleButton, OrDivider } from '@/components/GoogleButton';
 import { api, ApiError, fieldErrors } from '@/lib/api';
 
 export default function SignupPage() {
@@ -34,7 +35,11 @@ export default function SignupPage() {
     <>
       <h1 className="text-3xl">Start your free trial</h1>
       <p className="mt-1 text-slate">14 days free. No card needed.</p>
-      <form className="mt-8 space-y-4" onSubmit={onSubmit} noValidate>
+      <div className="mt-8">
+        <GoogleButton label="Sign up with Google" />
+      </div>
+      <OrDivider />
+      <form className="space-y-4" onSubmit={onSubmit} noValidate>
         <FormError message={error} />
         <Field label="Your name" name="name" autoComplete="name" required error={fields.name} />
         <Field label="Email" name="email" type="email" autoComplete="email" required error={fields.email} />
@@ -51,6 +56,17 @@ export default function SignupPage() {
           {busy ? 'Creating account…' : 'Create account'}
         </button>
       </form>
+      <p className="mt-4 text-sm text-slate">
+        By creating an account you agree to our{' '}
+        <Link href="/terms" className="underline underline-offset-4">
+          Terms
+        </Link>{' '}
+        and{' '}
+        <Link href="/privacy" className="underline underline-offset-4">
+          Privacy policy
+        </Link>
+        .
+      </p>
       <p className="mt-6 text-slate">
         Already have an account?{' '}
         <Link href="/login" className="font-semibold text-ink underline underline-offset-4">

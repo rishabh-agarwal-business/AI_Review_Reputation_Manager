@@ -1,7 +1,7 @@
 import { BadGatewayException, BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { AiError, AiRejectedError, Database, InjectDb, tenants } from '@platform/core';
 import type { ReplyLanguage } from '@platform/shared';
-import { and, avg, count, desc, eq, gte, isNotNull, isNull, lte, sql } from 'drizzle-orm';
+import { and, avg, count, desc, eq, gte, ilike, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import { BillingService } from '@platform/core';
 import { businesses, locations, reviewReplies, reviews } from '../../db';
 import { GbpApiError, GbpClient } from '../google/gbp.client';
@@ -16,6 +16,8 @@ export interface ReviewQuery {
   maxRating?: number;
   replied?: boolean;
   id?: string;
+  q?: string;
+  sentiment?: 'positive' | 'neutral' | 'negative';
 }
 
 const GOOGLE_REPLY_LIMIT = 4096;
@@ -37,6 +39,8 @@ export class ReviewsService {
       q.rating ? eq(reviews.rating, q.rating) : undefined,
       q.maxRating ? lte(reviews.rating, q.maxRating) : undefined,
       q.replied === true ? isNotNull(reviews.replyComment) : q.replied === false ? isNull(reviews.replyComment) : undefined,
+      q.sentiment ? eq(reviews.sentiment, q.sentiment) : undefined,
+      q.q ? or(ilike(reviews.comment, `%${escapeLike(q.q)}%`), ilike(reviews.reviewerName, `%${escapeLike(q.q)}%`)) : undefined,
     );
     const [items, [totals]] = await Promise.all([
       this.db
@@ -78,6 +82,12 @@ export class ReviewsService {
         unreplied: sql<number>`count(*) filter (where ${reviews.replyComment} is null)::int`,
         unrepliedNegative: sql<number>`count(*) filter (where ${reviews.replyComment} is null and ${reviews.rating} <= 3)::int`,
         last30: sql<number>`count(*) filter (where ${reviews.reviewedAt} >= ${since})::int`,
+        replied: sql<number>`count(*) filter (where ${reviews.replyComment} is not null)::int`,
+        r1: sql<number>`count(*) filter (where ${reviews.rating} = 1)::int`,
+        r2: sql<number>`count(*) filter (where ${reviews.rating} = 2)::int`,
+        r3: sql<number>`count(*) filter (where ${reviews.rating} = 3)::int`,
+        r4: sql<number>`count(*) filter (where ${reviews.rating} = 4)::int`,
+        r5: sql<number>`count(*) filter (where ${reviews.rating} = 5)::int`,
       })
       .from(reviews)
       .where(eq(reviews.tenantId, tenantId));
@@ -99,6 +109,9 @@ export class ReviewsService {
       unreplied: all?.unreplied ?? 0,
       unrepliedNegative: all?.unrepliedNegative ?? 0,
       last30: all?.last30 ?? 0,
+      replied: all?.replied ?? 0,
+      /** Count of reviews per star rating, index 0 = 1 star. */
+      distribution: [all?.r1 ?? 0, all?.r2 ?? 0, all?.r3 ?? 0, all?.r4 ?? 0, all?.r5 ?? 0],
       locations: locs,
     };
   }
@@ -216,4 +229,9 @@ export class ReviewsService {
     if (!row) throw new NotFoundException('Review not found');
     return row;
   }
+}
+
+/** Escapes % and _ so user text is matched literally in ILIKE. */
+function escapeLike(s: string) {
+  return s.replace(/[\\%_]/g, (c) => `\\${c}`);
 }

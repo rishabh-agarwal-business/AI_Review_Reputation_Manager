@@ -5,6 +5,7 @@ import { PlanLimitsModule } from './billing/plan-limits.module';
 import { envSchema } from './config/env';
 import { dbSchema } from './db';
 import { buildTemplates } from './messaging/templates';
+import { AccountModule } from './modules/account/account.module';
 import { AlertsModule } from './modules/alerts/alerts.module';
 import { BusinessModule } from './modules/business/business.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
@@ -14,6 +15,7 @@ import { HealthController } from './modules/health/health.controller';
 import { LocationsModule } from './modules/locations/locations.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
+import { ReportsModule } from './modules/reports/reports.module';
 import { RequestsModule } from './modules/requests/requests.module';
 import { StaffModule } from './modules/staff/staff.module';
 
@@ -41,6 +43,8 @@ import { StaffModule } from './modules/staff/staff.module';
     AlertsModule,
     ReviewsModule,
     DashboardModule,
+    ReportsModule,
+    AccountModule,
   ],
   controllers: [HealthController],
 })

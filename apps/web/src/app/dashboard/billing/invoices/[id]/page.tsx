@@ -44,7 +44,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
           Print or save as PDF
         </button>
       </div>
-      <article className="panel bg-white p-8 text-sm print:border-0 print:p-0">
+      <article className="theme-light panel bg-white p-8 text-sm print:border-0 print:p-0">
         <header className="flex flex-wrap justify-between gap-6 border-b border-line pb-6">
           <div>
             <h1 className="text-2xl">Tax invoice</h1>

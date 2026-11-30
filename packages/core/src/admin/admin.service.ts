@@ -85,14 +85,20 @@ export class AdminService {
     return { trialEndsAt };
   }
 
-  auditLog(tenantId: string) {
-    return this.db
-      .select({ action: auditLogs.action, meta: auditLogs.meta, createdAt: auditLogs.createdAt, actor: users.email })
-      .from(auditLogs)
-      .leftJoin(users, eq(users.id, auditLogs.actorUserId))
-      .where(and(eq(auditLogs.tenantId, tenantId)))
-      .orderBy(desc(auditLogs.createdAt))
-      .limit(100);
+  async auditLog(tenantId: string, q: { page: number; pageSize: number } = { page: 1, pageSize: 25 }) {
+    const where = eq(auditLogs.tenantId, tenantId);
+    const [items, [count]] = await Promise.all([
+      this.db
+        .select({ action: auditLogs.action, meta: auditLogs.meta, createdAt: auditLogs.createdAt, actor: users.email })
+        .from(auditLogs)
+        .leftJoin(users, eq(users.id, auditLogs.actorUserId))
+        .where(where)
+        .orderBy(desc(auditLogs.createdAt))
+        .limit(q.pageSize)
+        .offset((q.page - 1) * q.pageSize),
+      this.db.select({ n: sql<number>`count(*)::int` }).from(auditLogs).where(where),
+    ]);
+    return { items, total: count?.n ?? 0, page: q.page, pageSize: q.pageSize };
   }
 
   async audit(actorUserId: string | null, tenantId: string | null, action: string, meta?: Record<string, unknown>) {

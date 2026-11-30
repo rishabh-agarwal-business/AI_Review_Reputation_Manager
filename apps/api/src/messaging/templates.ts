@@ -38,6 +38,22 @@ export function buildTemplates(config: ConfigService): TemplateRegistry {
       },
       preview: (v) => `New ${v.rating}-star review for ${v.place} from ${v.reviewer}: "${v.snippet}" Reply now: ${v.link}`,
     },
+    password_reset: {
+      whatsapp: {
+        name: env('WA_TEMPLATE_PASSWORD_RESET') ?? 'password_reset',
+        language: 'en',
+        body: (v) => [v.name!, v.link!],
+      },
+      preview: (v) => `Hi ${v.name}, tap this link to set a new Rating Badhao password: ${v.link} It works for 30 minutes.`,
+    },
+    monthly_report: {
+      whatsapp: {
+        name: env('WA_TEMPLATE_MONTHLY_REPORT') ?? 'monthly_report',
+        language: 'en',
+        body: (v) => [v.business!, v.month!, v.reviews!, v.rating!, v.headline!, v.link!],
+      },
+      preview: (v) => `${v.business}: your ${v.month} review report. ${v.reviews} new reviews, ${v.rating}★ average. ${v.headline} ${v.link}`,
+    },
     feedback_alert: {
       whatsapp: {
         name: env('WA_TEMPLATE_FEEDBACK_ALERT') ?? 'feedback_alert',

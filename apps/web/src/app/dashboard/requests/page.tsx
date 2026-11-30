@@ -9,6 +9,7 @@ import { Stars } from '@/components/Stars';
 import { api, ApiError, fetcher, fieldErrors } from '@/lib/api';
 import { formatPhone, REQUEST_STATUS, timeAgo } from '@/lib/labels';
 import type { Location } from '@/lib/types';
+import { Select } from '@/components/Select';
 
 interface RequestRow {
   id: string;
@@ -110,36 +111,41 @@ export default function RequestsPage() {
           <label htmlFor="locationId" className="label">
             Branch
           </label>
-          <select id="locationId" name="locationId" className="field">
-            {branches?.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            key={branches?.[0]?.id ?? 'none'}
+            id="locationId"
+            name="locationId"
+            defaultValue={branches?.[0]?.id}
+            placeholder="Add a branch first"
+            options={(branches ?? []).map((b) => ({ value: b.id, label: b.name, hint: b.address ?? undefined }))}
+          />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label htmlFor="channel" className="label">
               Send by
             </label>
-            <select id="channel" name="channel" className="field" defaultValue="whatsapp_then_sms">
-              <option value="whatsapp_then_sms">WhatsApp, SMS if it fails</option>
-              <option value="whatsapp">WhatsApp only</option>
-              <option value="sms">SMS only</option>
-            </select>
+            <Select
+              id="channel"
+              name="channel"
+              defaultValue="whatsapp_then_sms"
+              options={[
+                { value: 'whatsapp_then_sms', label: 'WhatsApp, SMS if it fails' },
+                { value: 'whatsapp', label: 'WhatsApp only' },
+                { value: 'sms', label: 'SMS only' },
+              ]}
+            />
           </div>
           <div>
             <label htmlFor="delayMinutes" className="label">
               When
             </label>
-            <select id="delayMinutes" name="delayMinutes" className="field">
-              {WHEN.map((w) => (
-                <option key={w.value} value={w.value}>
-                  {w.label}
-                </option>
-              ))}
-            </select>
+            <Select
+              id="delayMinutes"
+              name="delayMinutes"
+              defaultValue={String(WHEN[0]!.value)}
+              options={WHEN.map((w) => ({ value: String(w.value), label: w.label }))}
+            />
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
@@ -167,21 +173,18 @@ export default function RequestsPage() {
         <h2 className="text-xl">Sent</h2>
         <label className="flex items-center gap-2 text-sm">
           <span className="text-slate">Show</span>
-          <select
-            className="field w-auto py-1.5"
+          <Select
+            size="sm"
+            className="w-48"
+            align="right"
+            aria-label="Status"
             value={status}
-            onChange={(e) => {
-              setStatus(e.target.value);
+            onChange={(v) => {
+              setStatus(v);
               setPage(1);
             }}
-          >
-            <option value="">All</option>
-            {Object.entries(REQUEST_STATUS).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v.label}
-              </option>
-            ))}
-          </select>
+            options={[{ value: '', label: 'All statuses' }, ...Object.entries(REQUEST_STATUS).map(([k, v]) => ({ value: k, label: v.label }))]}
+          />
         </label>
       </div>
 
@@ -221,7 +224,7 @@ export default function RequestsPage() {
           })}
         </ul>
       )}
-      {data && <Pager page={page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
+      {data && <Pager page={page} pageSize={data.pageSize} total={data.total} onPage={setPage} noun="requests" />}
     </div>
   );
 }

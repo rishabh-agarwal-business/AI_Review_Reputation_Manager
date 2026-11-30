@@ -4,17 +4,28 @@ import '@fontsource/mukta/700.css';
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { themeInitScript } from '@/components/ThemeToggle';
 
 export const metadata: Metadata = {
-  title: { default: 'Review Manager', template: '%s · Review Manager' },
-  description: 'Get more Google reviews and reply to every one on time.',
+  title: { default: 'Rating Badhao', template: '%s · Rating Badhao' },
+  description: 'Get more 5-star Google reviews over WhatsApp, reply to every review with AI in your voice, and hear about bad reviews in minutes.',
 };
 
-export const viewport: Viewport = { themeColor: '#16213e', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#16213e' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b1120' },
+  ],
+  width: 'device-width',
+  initialScale: 1,
+};
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body>{children}</body>
     </html>
   );

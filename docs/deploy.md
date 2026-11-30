@@ -1,9 +1,11 @@
-# Deploying to AWS (Mumbai, ap-south-1)
+# Deploying to AWS ECS (Mumbai, ap-south-1): full separate stack
+
+> Production currently runs on a single EC2 instance instead: see `infra/ec2/README.md`. This stack is for later.
 
 ## What gets created
 
 ```
-                    ┌──────────── ALB (HTTPS, app.yourdomain.in) ────────────┐
+                    ┌──────────── ALB (HTTPS, app.ratingbadhao.in) ────────────┐
    browser ────────▶│  /api/*  → api service (Fargate, 0.5 vCPU / 1 GB)       │
                     │  /*      → web service (Fargate, 0.25 vCPU / 512 MB)    │
                     └─────────────────────────────────────────────────────────┘
@@ -23,7 +25,7 @@ Rough monthly cost at launch: ~US$75–95 (NAT gateway ~$35, Fargate ~$30, RDS ~
    aws ecr create-repository --repository-name rrm-api --region ap-south-1
    aws ecr create-repository --repository-name rrm-web --region ap-south-1
    ```
-4. **TLS certificate**: request a certificate for `app.yourdomain.in` in ACM (ap-south-1), validate it by DNS.
+4. **TLS certificate**: request a certificate for `app.ratingbadhao.in` in ACM (ap-south-1), validate it by DNS.
 5. **App secret**: create a Secrets Manager secret named `rrm/app` (JSON key/value) with every key listed in
    `APP_SECRET_KEYS` in `infra/aws/lib/review-manager-stack.ts`. Generate the two internal ones with
    `openssl rand -base64 48` (JWT_ACCESS_SECRET) and `openssl rand -base64 32` (ENCRYPTION_KEY).
@@ -41,16 +43,19 @@ Every push to `main` runs CI; when it passes, **Deploy to AWS** builds both imag
 commit SHA and runs `cdk deploy`. The API task applies pending migrations on start (advisory-locked).
 Deployment circuit breakers roll back automatically if new tasks fail health checks.
 
-After the first deploy, point DNS: `CNAME app.yourdomain.in → <LoadBalancerDns output>`.
+After the first deploy, point DNS in Cloudflare: `CNAME app → <LoadBalancerDns output>`, proxied (orange cloud),
+SSL mode **Full (strict)**. The stack sets `TRUST_PROXY_HOPS=2` for Cloudflare + ALB; deploy with
+`-c trustProxyHops=1` if the record is not proxied.
 
 ## After the first deploy
 
-- Make yourself platform admin: run `npm run admin:grant -w @rrm/api -- you@yourdomain.in` against the
-  production DB (e.g. from an ECS Exec session on the api task), then sign out and in.
+- Make yourself platform admin: sign up, then in ECS run a one-off Fargate task from the api task definition
+  (same subnets and security group as ApiService) with command override
+  `node,dist/scripts/grant-admin.js,admin@ratingbadhao.in`. Sign out and in again.
 - Webhooks:
-  - Meta WhatsApp → `https://app.yourdomain.in/api/webhooks/whatsapp`
-  - Razorpay → `https://app.yourdomain.in/api/webhooks/razorpay` (events: `subscription.*`)
-- Google OAuth client → authorised redirect URI `https://app.yourdomain.in/api/google/callback`.
+  - Meta WhatsApp → `https://app.ratingbadhao.in/api/webhooks/whatsapp`
+  - Razorpay → `https://app.ratingbadhao.in/api/webhooks/razorpay` (events: `subscription.*`)
+- Google OAuth client → authorised redirect URIs `https://app.ratingbadhao.in/api/google/callback` and `https://app.ratingbadhao.in/api/auth/google/callback`.
 - Razorpay plans: `RAZORPAY_KEY_ID=… RAZORPAY_KEY_SECRET=… npm run billing:create-plans -w @rrm/api`, then
   put the printed plan ids into the `rrm/app` secret and redeploy.
 

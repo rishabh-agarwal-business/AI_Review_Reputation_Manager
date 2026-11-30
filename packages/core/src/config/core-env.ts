@@ -39,6 +39,10 @@ export const coreEnvSchema = z.object({
     .refine((v) => Buffer.from(v, 'base64').length === 32, 'ENCRYPTION_KEY must be 32 bytes, base64 encoded'),
   COOKIE_DOMAIN: z.string().optional(),
 
+  /** Google OAuth client (Web application). Enables "Sign in with Google"; unset = button shows as unavailable. */
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+
   /** Run BullMQ processors in this process. Set false on web-facing API tasks when a worker service runs them. */
   WORKERS_ENABLED: z
     .enum(['true', 'false', '1', '0'])

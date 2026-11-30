@@ -20,6 +20,15 @@ export const loginSchema = z.object({
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
+export const forgotPasswordSchema = z.object({ email: z.string().trim().toLowerCase().email() });
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(20).max(2000),
+  password: z.string().min(8, 'Use at least 8 characters').max(128),
+});
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
 export const switchTenantSchema = z.object({ tenantId: z.string().uuid() });
 
 export interface SessionUser {

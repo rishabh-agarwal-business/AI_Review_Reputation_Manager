@@ -6,6 +6,7 @@ import useSWR from 'swr';
 import { Chip } from '@/components/Chip';
 import { Pager } from '@/components/Pager';
 import { Mark } from '@/components/Stars';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { api, ApiError, fetcher } from '@/lib/api';
 import { rupees } from '@/lib/gst';
 import { SessionProvider, useSession } from '@/lib/session';
@@ -53,9 +54,12 @@ function Admin() {
     <div className="mx-auto max-w-6xl px-5 py-8">
       <header className="flex items-center justify-between">
         <Mark />
-        <Link href="/dashboard" className="btn-ghost text-sm">
-          Back to app
-        </Link>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <Link href="/dashboard" className="btn-ghost text-sm">
+            Back to app
+          </Link>
+        </div>
       </header>
       <h1 className="mt-8 text-3xl">Platform admin</h1>
       {metrics && (
@@ -143,7 +147,7 @@ function Admin() {
           </tbody>
         </table>
       </div>
-      {data && <Pager page={page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
+      {data && <Pager page={page} pageSize={data.pageSize} total={data.total} onPage={setPage} noun="businesses" />}
     </div>
   );
 }

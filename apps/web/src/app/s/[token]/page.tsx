@@ -4,6 +4,7 @@ import { FormEvent, use, useState } from 'react';
 import useSWR from 'swr';
 import { Mark } from '@/components/Stars';
 import { api, ApiError, fetcher } from '@/lib/api';
+import { Select } from '@/components/Select';
 
 interface Portal {
   staffName: string;
@@ -87,13 +88,12 @@ export default function StaffPage({ params }: { params: Promise<{ token: string 
             <label htmlFor="locationId" className="label">
               Branch
             </label>
-            <select id="locationId" name="locationId" className="field" required>
-              {data.branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
+            <Select
+              id="locationId"
+              name="locationId"
+              defaultValue={data.branches[0]?.id}
+              options={data.branches.map((b) => ({ value: b.id, label: b.name }))}
+            />
           </div>
         )}
         <button className="btn-primary w-full py-3 text-lg" disabled={busy}>

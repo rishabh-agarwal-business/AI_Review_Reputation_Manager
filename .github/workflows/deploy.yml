@@ -1,14 +1,11 @@
-name: Deploy to AWS (Mumbai)
+name: Deploy to AWS ECS (full stack, manual)
 
-# Runs after CI passes on main, or manually. Needs:
+# The full separate stack (Fargate, RDS, ElastiCache, ALB). Manual only while Rating Badhao runs on the
+# EC2 instance (see deploy-ec2.yml). To switch: restore the workflow_run trigger below. Needs:
 #   secrets.AWS_DEPLOY_ROLE_ARN  — IAM role trusted for GitHub OIDC (see docs/deploy.md)
-#   vars.APP_DOMAIN              — e.g. app.yourdomain.in
+#   vars.APP_DOMAIN              — e.g. app.ratingbadhao.in
 #   vars.ACM_CERTIFICATE_ARN     — certificate for APP_DOMAIN in ap-south-1
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -21,12 +18,11 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     environment: production
     env:
       AWS_REGION: ap-south-1
-      TAG: ${{ github.event.workflow_run.head_sha || github.sha }}
+      TAG: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
         with:

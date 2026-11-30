@@ -1,4 +1,4 @@
-# AI Review & Reputation Manager
+# Rating Badhao (AI Review & Reputation Manager)
 
 Product 1 of the SaaS roadmap. Local businesses (clinics, salons, restaurants, gyms…) collect more Google
 reviews over WhatsApp/SMS/QR, reply to every review with AI drafts, and hear about bad reviews within minutes.
@@ -131,3 +131,20 @@ npm test   # unit tests: crypto, AI JSON parsing, GST math, reply guardrails
 Monthly AI report and owner Q&A, website review widget, Google Pub/Sub instant review notifications,
 plan changes without cancelling, competitor tracking. The data needed for reports (labels, topics, staff
 mentions) is already stored.
+
+## Sign in with Google
+
+`GET /api/auth/google` starts an OpenID Connect sign-in (scopes `openid email profile`) and
+`/api/auth/google/callback` finishes it, sets the usual auth cookies and redirects to `/dashboard`
+(or `/onboarding` for a new account). The state parameter is signed and bound to a short-lived httpOnly
+nonce cookie. Only Google-verified emails are accepted; an existing account with the same email is reused.
+
+Setup: set `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` and add `{WEB_URL}/api/auth/google/callback` as an
+authorised redirect URI on the OAuth client. Without them the button shows as unavailable on the login page
+and is hidden on the landing page.
+
+## Theme
+
+Light and dark themes come from the colour tokens in `apps/web/src/app/globals.css`; `[data-theme='dark']`
+overrides them. The choice is stored in `localStorage` (falls back to the OS setting) and applied before first
+paint. Wrap anything that must stay light (invoices, print cards) in `.theme-light`.

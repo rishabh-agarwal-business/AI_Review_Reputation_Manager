@@ -1,0 +1,81 @@
+name: Deploy to EC2 (Mumbai)
+
+# Runs after CI passes on main, or manually. Builds arm64 images (the server is a t4g.small),
+# pushes them to ECR, then tells the server to pull and restart through AWS Systems Manager (no SSH port).
+# Needs, in GitHub → Settings → Environments → production:
+#   secrets.AWS_DEPLOY_ROLE_ARN   — IAM role trusted for GitHub OIDC (setup guide, section 7)
+#   vars.EC2_INSTANCE_ID          — e.g. i-0abc123def4567890
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      AWS_REGION: ap-south-1
+      TAG: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-1
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v3
+      - name: Build and push API image (arm64)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/api.Dockerfile
+          platforms: linux/arm64
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/rrm-api:${{ env.TAG }}
+          cache-from: type=gha,scope=api-arm64
+          cache-to: type=gha,scope=api-arm64,mode=max
+      - name: Build and push web image (arm64)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/web.Dockerfile
+          platforms: linux/arm64
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/rrm-web:${{ env.TAG }}
+          cache-from: type=gha,scope=web-arm64
+          cache-to: type=gha,scope=web-arm64,mode=max
+      - name: Restart on the server
+        run: |
+          CMD_ID=$(aws ssm send-command \
+            --instance-ids "${{ vars.EC2_INSTANCE_ID }}" \
+            --document-name AWS-RunShellScript \
+            --comment "Rating Badhao $TAG" \
+            --parameters "commands=[\"/opt/ratingbadhao/deploy.sh $TAG\"]" \
+            --query Command.CommandId --output text)
+          echo "SSM command $CMD_ID"
+          # Pull + migrations + health check can take a few minutes; poll up to 10 minutes.
+          for i in $(seq 1 60); do
+            STATUS=$(aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "${{ vars.EC2_INSTANCE_ID }}" --query Status --output text 2>/dev/null || echo Pending)
+            case "$STATUS" in Pending|InProgress|Delayed) sleep 10 ;; *) break ;; esac
+          done
+          aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "${{ vars.EC2_INSTANCE_ID }}" \
+            --query '{status:Status,out:StandardOutputContent,err:StandardErrorContent}' --output json
+          test "$STATUS" = "Success"

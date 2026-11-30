@@ -55,7 +55,7 @@ export default function FeedbackPage() {
               setStatus(v);
               setPage(1);
             }}
-            className={`rounded-full px-3 py-1 text-sm font-semibold ${status === v ? 'bg-ink text-white' : 'border border-line bg-card text-slate'}`}
+            className={`rounded-full px-3 py-1 text-sm font-semibold ${status === v ? 'bg-ink text-on-ink' : 'border border-line bg-card text-slate'}`}
           >
             {l}
           </button>
@@ -109,7 +109,7 @@ export default function FeedbackPage() {
           ))}
         </ul>
       )}
-      {data && <Pager page={page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
+      {data && <Pager page={page} pageSize={data.pageSize} total={data.total} onPage={setPage} noun="messages" />}
     </div>
   );
 }

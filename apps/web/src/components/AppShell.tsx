@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import useSWR from 'swr';
 import { Mark } from '@/components/Stars';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { fetcher } from '@/lib/api';
 import { useSession } from '@/lib/session';
 
@@ -18,6 +19,7 @@ const ICONS = {
   star: 'M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z',
   card: 'M3 6h18v12H3zM3 10h18',
   dots: 'M5 12h.01M12 12h.01M19 12h.01',
+  report: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
 };
 
 export interface NavItem {
@@ -33,6 +35,7 @@ export const NAV: NavItem[] = [
   { href: '/dashboard/reviews', label: 'Reviews', icon: ICONS.star, mobile: true },
   { href: '/dashboard/requests', label: 'Requests', icon: ICONS.send, mobile: true },
   { href: '/dashboard/feedback', label: 'Feedback', icon: ICONS.chat, mobile: true },
+  { href: '/dashboard/reports', label: 'Reports', icon: ICONS.report, mobile: false },
   { href: '/dashboard/branches', label: 'Branches', icon: ICONS.pin, mobile: false },
   { href: '/dashboard/staff', label: 'Staff', icon: ICONS.people, mobile: false },
   { href: '/dashboard/billing', label: 'Billing', icon: ICONS.card, mobile: false },
@@ -87,6 +90,10 @@ export function AppShell({ children }: { children: ReactNode }) {
               Platform admin
             </Link>
           )}
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <span className="text-slate">Theme</span>
+            <ThemeToggle />
+          </div>
           <p className="truncate font-semibold">{me.user.name}</p>
           <button className="text-slate underline underline-offset-4 hover:text-ink" onClick={logout}>
             Sign out
@@ -96,9 +103,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <header className="flex items-center justify-between border-b border-line bg-card px-4 py-3 md:hidden print:hidden">
         <Mark />
-        <button className="text-sm text-slate" onClick={logout}>
-          Sign out
-        </button>
+        <div className="flex items-center gap-3">
+          <ThemeToggle />
+          <button className="text-sm text-slate" onClick={logout}>
+            Sign out
+          </button>
+        </div>
       </header>
 
       <main className="px-4 pt-6 pb-28 sm:px-8 md:pb-10">

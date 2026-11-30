@@ -58,7 +58,7 @@ export default function DashboardHome() {
               key={d}
               onClick={() => setDays(d)}
               aria-pressed={days === d}
-              className={`rounded-full px-3 py-1 text-sm font-semibold ${days === d ? 'bg-ink text-white' : 'border border-line bg-card text-slate'}`}
+              className={`rounded-full px-3 py-1 text-sm font-semibold ${days === d ? 'bg-ink text-on-ink' : 'border border-line bg-card text-slate'}`}
             >
               {l}
             </button>

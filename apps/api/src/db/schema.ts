@@ -218,6 +218,47 @@ export const reviewReplies = pgTable(
   (t) => [index('review_replies_review_idx').on(t.reviewId)],
 );
 
+/** Monthly AI report per business (Growth plan and above): numbers plus a plain-language summary. */
+export const monthlyReports = pgTable(
+  'monthly_reports',
+  {
+    id: id(),
+    tenantId: tenantRef(),
+    /** Calendar month in India time, "YYYY-MM". */
+    month: text('month').notNull(),
+    stats: jsonb('stats').$type<ReportStats>().notNull(),
+    summary: jsonb('summary').$type<ReportSummary>().notNull(),
+    aiGenerationId: uuid('ai_generation_id'),
+    sentAt: timestamp('sent_at', { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex('monthly_reports_tenant_month_uq').on(t.tenantId, t.month)],
+);
+
+export interface ReportStats {
+  reviews: number;
+  average: number | null;
+  distribution: number[];
+  replied: number;
+  /** Median hours from review to reply, for reviews replied to this month. */
+  medianReplyHours: number | null;
+  previous: { reviews: number; average: number | null };
+  requestsSent: number;
+  wentToGoogle: number;
+  privateFeedback: number;
+  topics: { topic: string; positive: number; negative: number }[];
+  staff: { name: string; mentions: number }[];
+  branches: { name: string; reviews: number; average: number | null }[];
+}
+
+export interface ReportSummary {
+  headline: string;
+  wins: string[];
+  fixes: string[];
+  staffShoutout: string | null;
+}
+
 export const productSchema = {
   businesses,
   locations,
@@ -228,4 +269,5 @@ export const productSchema = {
   feedback,
   reviews,
   reviewReplies,
+  monthlyReports,
 };

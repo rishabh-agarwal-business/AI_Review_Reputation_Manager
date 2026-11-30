@@ -20,6 +20,9 @@ export interface IssuedTokens {
   sessionId: string;
 }
 
+/** Password reset links stay valid this long. */
+const RESET_TTL_SECONDS = 30 * 60;
+
 /** A refresh token reused within this window is treated as a benign race between tabs, not theft. */
 const REUSE_GRACE_MS = 30_000;
 
@@ -55,6 +58,60 @@ export class AuthService {
     if (!user || !ok) throw new UnauthorizedException('Wrong email or password');
 
     await this.db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
+    const [first] = await this.tenancy.listMemberships(user.id);
+    return this.startSession(user.id, first?.tenantId ?? null, user.isPlatformAdmin, client);
+  }
+
+  /**
+   * Signs in (or signs up) a user whose email Google has verified. An existing account with the same
+   * email is reused, so people who signed up with a password can also use Google.
+   */
+  async loginWithGoogle(identity: { email: string; name: string }, client: ClientInfo): Promise<IssuedTokens & { isNew: boolean; hasTenant: boolean }> {
+    let [user] = await this.db.select().from(users).where(eq(users.email, identity.email)).limit(1);
+    let isNew = false;
+    if (!user) {
+      // No password is set for Google-only accounts: store a hash of a random secret nobody knows.
+      const passwordHash = await argon2.hash(this.crypto.randomToken(32), { type: argon2.argon2id });
+      [user] = await this.db
+        .insert(users)
+        .values({ name: identity.name, email: identity.email, passwordHash })
+        .onConflictDoNothing({ target: users.email })
+        .returning();
+      if (!user) [user] = await this.db.select().from(users).where(eq(users.email, identity.email)).limit(1);
+      else isNew = true;
+    }
+    if (!user) throw new UnauthorizedException();
+
+    await this.db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
+    const [first] = await this.tenancy.listMemberships(user.id);
+    const tokens = await this.startSession(user.id, first?.tenantId ?? null, user.isPlatformAdmin, client);
+    return { ...tokens, isNew, hasTenant: !!first };
+  }
+
+  async findByEmail(email: string) {
+    const [user] = await this.db.select().from(users).where(eq(users.email, email.trim().toLowerCase())).limit(1);
+    return user ?? null;
+  }
+
+  /**
+   * Signed, expiring reset token. It embeds a fingerprint of the current password hash, so it stops working
+   * as soon as the password changes: single use without storing anything.
+   */
+  passwordResetToken(user: { id: string; passwordHash: string }): string {
+    return this.crypto.sign({ p: 'pwreset', uid: user.id, fp: this.crypto.sha256(user.passwordHash).slice(0, 24) }, RESET_TTL_SECONDS);
+  }
+
+  /** Sets a new password from a reset token, signs out every other session, and signs this browser in. */
+  async resetPassword(token: string, newPassword: string, client: ClientInfo): Promise<IssuedTokens> {
+    const data = this.crypto.verify<{ p: string; uid: string; fp: string }>(token);
+    const invalid = () => new UnauthorizedException('This reset link has expired or was already used. Ask for a new one.');
+    if (!data || data.p !== 'pwreset') throw invalid();
+    const [user] = await this.db.select().from(users).where(eq(users.id, data.uid)).limit(1);
+    if (!user || this.crypto.sha256(user.passwordHash).slice(0, 24) !== data.fp) throw invalid();
+
+    const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
+    await this.db.update(users).set({ passwordHash, lastLoginAt: new Date() }).where(eq(users.id, user.id));
+    await this.revokeAll(user.id);
     const [first] = await this.tenancy.listMemberships(user.id);
     return this.startSession(user.id, first?.tenantId ?? null, user.isPlatformAdmin, client);
   }

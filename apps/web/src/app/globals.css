@@ -5,6 +5,7 @@
 
   --color-ink: #16213e;
   --color-ink-soft: #2b3757;
+  --color-on-ink: #ffffff;
   --color-paper: #f6f7f9;
   --color-card: #ffffff;
   --color-line: #e2e5eb;
@@ -15,9 +16,89 @@
   --color-leaf-soft: #e3f2eb;
   --color-chilli: #c23b2e;
   --color-chilli-soft: #fbe7e4;
+  --color-night: #16213e;
 
   --radius-field: 0.5rem;
   --radius-panel: 0.875rem;
+}
+
+
+/*
+ * Dark theme. Every colour utility reads these variables, so flipping them re-themes the whole app.
+ * `data-theme` is set on <html> before first paint by the script in app/layout.tsx.
+ */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-ink: #e8ecf5;
+  --color-ink-soft: #c5cde0;
+  --color-on-ink: #0b1120;
+  --color-paper: #0b1120;
+  --color-card: #131b2f;
+  --color-line: #26314d;
+  --color-slate: #97a3bc;
+  --color-marigold: #f2b53a;
+  --color-marigold-soft: #3a2a14;
+  --color-leaf: #46c592;
+  --color-leaf-soft: #0f2d22;
+  --color-chilli: #f2776a;
+  --color-chilli-soft: #3b1814;
+  --color-night: #0f1730;
+}
+
+/* Things that must stay light: printed QR cards, GST invoices, light mockups inside dark sections. */
+.theme-light {
+  color-scheme: light;
+  --color-ink: #16213e;
+  --color-ink-soft: #2b3757;
+  --color-on-ink: #ffffff;
+  --color-paper: #f6f7f9;
+  --color-card: #ffffff;
+  --color-line: #e2e5eb;
+  --color-slate: #5b6478;
+  --color-marigold: #e8a317;
+  --color-marigold-soft: #fdf3dc;
+  --color-leaf: #1e7a55;
+  --color-leaf-soft: #e3f2eb;
+  --color-chilli: #c23b2e;
+  --color-chilli-soft: #fbe7e4;
+  --color-night: #16213e;
+  color: var(--color-ink);
+}
+
+@media print {
+  [data-theme='dark'] {
+    color-scheme: light;
+  --color-ink: #16213e;
+  --color-ink-soft: #2b3757;
+  --color-on-ink: #ffffff;
+  --color-paper: #f6f7f9;
+  --color-card: #ffffff;
+  --color-line: #e2e5eb;
+  --color-slate: #5b6478;
+  --color-marigold: #e8a317;
+  --color-marigold-soft: #fdf3dc;
+  --color-leaf: #1e7a55;
+  --color-leaf-soft: #e3f2eb;
+  --color-chilli: #c23b2e;
+  --color-chilli-soft: #fbe7e4;
+  --color-night: #16213e;
+  }
+}
+
+@keyframes fadein {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Smooth colour change only while the user flips the theme, not on every hover. */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition:
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    color 0.35s ease,
+    fill 0.35s ease !important;
 }
 
 @layer base {
@@ -80,7 +161,7 @@
   }
 
 @utility btn-primary {
-    @apply btn bg-ink text-white hover:bg-ink-soft;
+    @apply btn bg-ink text-on-ink hover:bg-ink-soft;
   }
 
 @utility btn-secondary {
@@ -94,3 +175,14 @@
 @utility panel {
     @apply rounded-[var(--radius-panel)] border border-line bg-card;
   }
+
+/* Long-form legal and policy text. */
+@layer components {
+  .legal h2 { @apply mt-10 text-xl; }
+  .legal h3 { @apply mt-6 text-lg; }
+  .legal p, .legal ul, .legal ol { @apply mt-3 leading-relaxed; }
+  .legal ul { @apply list-disc space-y-1.5 pl-5; }
+  .legal ol { @apply list-decimal space-y-1.5 pl-5; }
+  .legal a { @apply font-semibold underline underline-offset-4; }
+  .legal strong { @apply font-semibold; }
+}

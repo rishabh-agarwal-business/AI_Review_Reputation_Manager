@@ -6,8 +6,10 @@ import { FormEvent, useState } from 'react';
 import useSWR from 'swr';
 import { Chip } from '@/components/Chip';
 import { Field, FormError } from '@/components/Field';
+import { Pager } from '@/components/Pager';
 import { api, ApiError, fetcher, fieldErrors } from '@/lib/api';
 import { GST_STATES, rupees } from '@/lib/gst';
+import { Select } from '@/components/Select';
 
 interface Plan {
   key: string;
@@ -38,7 +40,12 @@ const fmtDate = (s: string | null) => (s ? new Date(s).toLocaleDateString('en-IN
 
 export default function BillingPage() {
   const { data, mutate } = useSWR<Overview>('/billing', fetcher);
-  const { data: invoices } = useSWR<{ id: string; number: string; total: number; description: string; issuedAt: string }[]>('/billing/invoices', fetcher);
+  const [invoicePage, setInvoicePage] = useState(1);
+  const { data: invoices } = useSWR<{
+    items: { id: string; number: string; total: number; description: string; issuedAt: string }[];
+    total: number;
+    pageSize: number;
+  }>(`/billing/invoices?page=${invoicePage}`, fetcher, { keepPreviousData: true });
   const [interval, setInterval] = useState<'monthly' | 'yearly'>('monthly');
   const [quantity, setQuantity] = useState(2);
   const [busy, setBusy] = useState<string | null>(null);
@@ -71,7 +78,7 @@ export default function BillingPage() {
       const rzp = new window.Razorpay({
         key: r.keyId,
         subscription_id: r.subscriptionId,
-        name: 'Review Manager',
+        name: 'Rating Badhao',
         description: `${plan.name} plan (${interval})`,
         prefill: { email: data!.profile.email, name: data!.profile.legalName },
         theme: { color: '#16213e' },
@@ -163,7 +170,7 @@ export default function BillingPage() {
                   key={i}
                   aria-pressed={interval === i}
                   onClick={() => setInterval(i)}
-                  className={`rounded-full px-3 py-1 text-sm font-semibold ${interval === i ? 'bg-ink text-white' : 'border border-line bg-card text-slate'}`}
+                  className={`rounded-full px-3 py-1 text-sm font-semibold ${interval === i ? 'bg-ink text-on-ink' : 'border border-line bg-card text-slate'}`}
                 >
                   {i === 'monthly' ? 'Monthly' : 'Yearly, 2 months free'}
                 </button>
@@ -223,11 +230,11 @@ export default function BillingPage() {
         <h2 id="inv-h" className="text-xl">
           Invoices
         </h2>
-        {!invoices?.length ? (
+        {!invoices?.items.length ? (
           <p className="mt-2 text-slate">Your GST invoices appear here after each payment.</p>
         ) : (
           <ul className="panel mt-3 divide-y divide-line">
-            {invoices.map((i) => (
+            {invoices.items.map((i) => (
               <li key={i.id}>
                 <Link href={`/dashboard/billing/invoices/${i.id}`} className="flex flex-wrap justify-between gap-2 p-4 hover:bg-paper">
                   <span>
@@ -240,6 +247,9 @@ export default function BillingPage() {
               </li>
             ))}
           </ul>
+        )}
+        {invoices && (
+          <Pager page={invoicePage} pageSize={invoices.pageSize} total={invoices.total} onPage={setInvoicePage} noun="invoices" />
         )}
       </section>
     </div>
@@ -279,13 +289,12 @@ function BillingDetails({ profile, onSaved }: { profile: Overview['profile']; on
           <label htmlFor="stateCode" className="label">
             State
           </label>
-          <select id="stateCode" name="stateCode" className="field" defaultValue={profile?.stateCode ?? '05'}>
-            {GST_STATES.map(([c, n]) => (
-              <option key={c} value={c}>
-                {n}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="stateCode"
+            name="stateCode"
+            defaultValue={profile?.stateCode ?? '05'}
+            options={GST_STATES.map(([c, n]) => ({ value: c, label: n }))}
+          />
         </div>
         <div className="sm:col-span-2">
           <Field label="Billing address" name="address" defaultValue={profile?.address} error={fields.address} />

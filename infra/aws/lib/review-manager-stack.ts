@@ -15,7 +15,7 @@ import { Construct } from 'constructs';
 
 export interface ReviewManagerStackProps extends StackProps {
   appName: string;
-  /** Public hostname, e.g. app.yourdomain.in. Web and API share it: /api/* goes to the API. */
+  /** Public hostname, e.g. app.ratingbadhao.in. Web and API share it: /api/* goes to the API. */
   domain: string;
   /** ACM certificate (in ap-south-1) for the domain. Without it the ALB serves HTTP only. */
   certificateArn?: string;
@@ -149,7 +149,11 @@ export class ReviewManagerStack extends Stack {
       S3_PUBLIC_URL: `https://${cdn.distributionDomainName}`,
       AWS_REGION: 'ap-south-1',
       AI_PROVIDER: 'anthropic',
+      // Cloudflare (orange cloud) + ALB = 2 proxies. Deploy with -c trustProxyHops=1 if DNS is not proxied.
+      TRUST_PROXY_HOPS: String(this.node.tryGetContext('trustProxyHops') ?? 2),
       BILLING_STATE_CODE: '05',
+      INVOICE_PREFIX: 'RB',
+      APP_NAME: 'Rating Badhao',
     };
     const apiSecrets: Record<string, ecs.Secret> = {
       DB_USER: ecs.Secret.fromSecretsManager(db.secret!, 'username'),
