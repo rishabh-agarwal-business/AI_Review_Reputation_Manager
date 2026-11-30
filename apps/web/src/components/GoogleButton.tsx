@@ -73,7 +73,7 @@ export function GoogleButton({
 
 export function OrDivider() {
   return (
-    <div className="my-4 flex items-center gap-3 text-sm text-slate" role="separator">
+    <div className="my-4 flex items-center short:my-3 gap-3 text-sm text-slate" role="separator">
       <span className="h-px flex-1 bg-line" />
       or use your email
       <span className="h-px flex-1 bg-line" />

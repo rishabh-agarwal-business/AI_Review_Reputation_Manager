@@ -31,12 +31,12 @@ export default function LoginPage() {
     <>
       <h1 className="text-[1.75rem] leading-tight">Welcome back</h1>
       <p className="mt-1 text-slate">Sign in to see your reviews and requests.</p>
-      <div className="mt-5 space-y-3">
+      <div className="mt-5 space-y-3 short:mt-3">
         <FormError message={googleError} />
         <GoogleButton />
       </div>
       <OrDivider />
-      <form className="space-y-3" onSubmit={onSubmit} noValidate>
+      <form className="space-y-3 short:space-y-2.5" onSubmit={onSubmit} noValidate>
         <FormError message={error} />
         <Field label="Email" name="email" type="email" autoComplete="email" required />
         <div>

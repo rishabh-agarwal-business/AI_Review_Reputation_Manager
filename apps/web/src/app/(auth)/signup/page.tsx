@@ -37,11 +37,11 @@ export default function SignupPage() {
     <>
       <h1 className="text-[1.75rem] leading-tight">Start your free trial</h1>
       <p className="mt-1 text-slate">14 days free. No card needed.</p>
-      <div className="mt-5">
+      <div className="mt-5 short:mt-3">
         <GoogleButton label="Sign up with Google" />
       </div>
       <OrDivider />
-      <form className="space-y-3" onSubmit={onSubmit} noValidate>
+      <form className="space-y-3 short:space-y-2.5" onSubmit={onSubmit} noValidate>
         <FormError message={error} />
         <Field label="Your name" name="name" autoComplete="name" required error={fields.name} />
         <Field label="Email" name="email" type="email" autoComplete="email" required error={fields.email} />

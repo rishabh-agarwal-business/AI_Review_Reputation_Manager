@@ -13,12 +13,12 @@ const POINTS: [string, string, string][] = [
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh bg-paper lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:overflow-hidden">
-      <aside className="relative hidden overflow-hidden bg-night text-white lg:flex lg:h-dvh lg:flex-col lg:justify-between lg:gap-8 lg:p-12 xl:px-16" aria-label="Why Rating Badhao">
+      <aside className="relative hidden overflow-hidden bg-night text-white lg:flex lg:h-dvh lg:flex-col lg:gap-8 lg:p-12 xl:px-16" aria-label="Why Rating Badhao">
         <div className="hero-glow pointer-events-none absolute inset-0" aria-hidden="true" />
         <Link href="/" className="relative self-start">
           <Mark inverted />
         </Link>
-        <div className="relative max-w-lg">
+        <div className="relative my-auto max-w-lg">
           <p className="text-[clamp(1.75rem,2.6vw,2.5rem)] font-bold leading-tight tracking-[-0.02em]">
             Every review answered, in your voice, before the next customer walks in.
           </p>
@@ -66,12 +66,12 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         <div className="absolute top-5 right-5 hidden lg:block">
           <ThemeToggle />
         </div>
-        <main id="main" className="flex flex-1 items-start justify-center px-4 lg:items-center lg:px-10 lg:py-3">
-          <div className="page-enter relative z-[1] -mt-7 w-full max-w-[420px] rounded-[var(--radius-panel)] border border-line bg-card p-5 shadow-[var(--shadow-lift)] sm:p-7 lg:mt-0 lg:p-6 [@media(min-width:1024px)_and_(max-height:720px)]:py-4">
+        <main id="main" className="flex flex-1 items-start justify-center px-4 lg:items-center lg:px-10 lg:py-3 short:py-1">
+          <div className="page-enter relative z-[1] -mt-7 w-full max-w-[420px] rounded-[var(--radius-panel)] border border-line bg-card p-5 shadow-[var(--shadow-lift)] sm:p-7 lg:mt-0 lg:p-6 short:py-4">
             {children}
           </div>
         </main>
-        <nav className="flex justify-center gap-6 px-4 py-1.5 text-sm text-slate" aria-label="Legal">
+        <nav className="flex justify-center gap-6 px-4 py-1.5 text-sm short:py-0.5 text-slate" aria-label="Legal">
           <Link href="/privacy" className="py-1 hover:text-ink">
             Privacy
           </Link>
