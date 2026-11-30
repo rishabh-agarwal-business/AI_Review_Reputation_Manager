@@ -1,6 +1,8 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  integer,
+  jsonb,
   index,
   pgTable,
   text,
@@ -74,6 +76,40 @@ export const sessions = pgTable(
   (t) => [index('sessions_user_idx').on(t.userId)],
 );
 
-export const coreSchema = { tenants, users, memberships, sessions };
+/** Every WhatsApp/SMS message the platform sends, with delivery status from provider webhooks. */
+export const outboundMessages = pgTable(
+  'outbound_messages',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    to: text('to').notNull(),
+    /** Requested route: whatsapp, sms, or whatsapp_then_sms (SMS if WhatsApp fails). */
+    route: text('route', { enum: ['whatsapp', 'sms', 'whatsapp_then_sms'] }).notNull(),
+    /** Channel actually used for the latest attempt. */
+    channel: text('channel', { enum: ['whatsapp', 'sms'] }),
+    template: text('template').notNull(),
+    variables: jsonb('variables').$type<Record<string, string>>().notNull(),
+    status: text('status', { enum: ['queued', 'sent', 'delivered', 'read', 'failed'] }).notNull().default('queued'),
+    providerMessageId: text('provider_message_id'),
+    error: text('error'),
+    attempts: integer('attempts').notNull().default(0),
+    simulated: boolean('simulated').notNull().default(false),
+    /** What the message belongs to in the product, e.g. ('review_request', <uuid>). */
+    refType: text('ref_type'),
+    refId: uuid('ref_id'),
+    sendAt: timestamp('send_at', { withTimezone: true }).notNull().defaultNow(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index('outbound_messages_tenant_idx').on(t.tenantId, t.createdAt),
+    index('outbound_messages_provider_idx').on(t.providerMessageId),
+    index('outbound_messages_ref_idx').on(t.refType, t.refId),
+  ],
+);
+
+export const coreSchema = { tenants, users, memberships, sessions, outboundMessages };
 
 export const columns = { id, createdAt, updatedAt };

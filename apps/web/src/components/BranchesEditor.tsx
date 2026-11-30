@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { FormEvent, useState } from 'react';
 import useSWR from 'swr';
 import { Field, FormError } from '@/components/Field';
@@ -60,6 +61,9 @@ export function BranchesEditor() {
                 {b.address && <p className="text-sm text-slate">{b.address}</p>}
               </div>
               <div className="flex gap-1">
+                <Link href={`/dashboard/branches/${b.id}/print`} className="btn-ghost text-sm">
+                  QR card
+                </Link>
                 <button className="btn-ghost text-sm" onClick={() => setEditing(editing === b.id ? null : b.id)}>
                   {b.googleReviewUrl ? 'Edit review link' : 'Add review link'}
                 </button>

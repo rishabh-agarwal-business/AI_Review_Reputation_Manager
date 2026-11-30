@@ -1,5 +1,5 @@
 import { columns, tenants } from '@platform/core';
-import { index, pgTable, text, timestamp, uniqueIndex, uuid, boolean } from 'drizzle-orm/pg-core';
+import { boolean, index, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 const { id, createdAt, updatedAt } = columns;
 const tenantRef = () =>
@@ -79,4 +79,89 @@ export const googleConnections = pgTable('google_connections', {
   updatedAt: updatedAt(),
 });
 
-export const productSchema = { businesses, locations, staff, googleConnections };
+/** A review request sent to a customer (WhatsApp/SMS), tracked through the funnel. */
+export const reviewRequests = pgTable(
+  'review_requests',
+  {
+    id: id(),
+    tenantId: tenantRef(),
+    locationId: uuid('location_id')
+      .notNull()
+      .references(() => locations.id, { onDelete: 'cascade' }),
+    staffId: uuid('staff_id').references(() => staff.id, { onDelete: 'set null' }),
+    sentByUserId: uuid('sent_by_user_id'),
+    customerName: text('customer_name'),
+    customerPhone: text('customer_phone').notNull(),
+    route: text('route', { enum: ['whatsapp', 'sms', 'whatsapp_then_sms'] }).notNull(),
+    token: text('token').notNull().unique(),
+    status: text('status', {
+      enum: ['scheduled', 'sent', 'delivered', 'opened', 'rated', 'reviewed', 'feedback', 'failed'],
+    })
+      .notNull()
+      .default('scheduled'),
+    rating: smallint('rating'),
+    messageId: uuid('message_id'),
+    error: text('error'),
+    scheduledFor: timestamp('scheduled_for', { withTimezone: true }).notNull().defaultNow(),
+    openedAt: timestamp('opened_at', { withTimezone: true }),
+    ratedAt: timestamp('rated_at', { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index('review_requests_tenant_created_idx').on(t.tenantId, t.createdAt),
+    index('review_requests_tenant_phone_idx').on(t.tenantId, t.customerPhone),
+  ],
+);
+
+/** One visit to the public review page (from a request link, QR code, NFC card or shared link). */
+export const funnelVisits = pgTable(
+  'funnel_visits',
+  {
+    id: id(),
+    tenantId: tenantRef(),
+    locationId: uuid('location_id')
+      .notNull()
+      .references(() => locations.id, { onDelete: 'cascade' }),
+    requestId: uuid('request_id').references(() => reviewRequests.id, { onDelete: 'set null' }),
+    source: text('source', { enum: ['request', 'qr', 'nfc', 'link'] }).notNull(),
+    rating: smallint('rating'),
+    outcome: text('outcome', { enum: ['google', 'feedback'] }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('funnel_visits_tenant_created_idx').on(t.tenantId, t.createdAt)],
+);
+
+/** Private feedback from customers who rated 1–3 (or chose not to post publicly). */
+export const feedback = pgTable(
+  'feedback',
+  {
+    id: id(),
+    tenantId: tenantRef(),
+    locationId: uuid('location_id')
+      .notNull()
+      .references(() => locations.id, { onDelete: 'cascade' }),
+    visitId: uuid('visit_id').references(() => funnelVisits.id, { onDelete: 'set null' }),
+    requestId: uuid('request_id').references(() => reviewRequests.id, { onDelete: 'set null' }),
+    rating: smallint('rating').notNull(),
+    message: text('message').notNull(),
+    customerName: text('customer_name'),
+    customerPhone: text('customer_phone'),
+    status: text('status', { enum: ['new', 'resolved'] }).notNull().default('new'),
+    resolvedNote: text('resolved_note'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('feedback_tenant_created_idx').on(t.tenantId, t.createdAt)],
+);
+
+export const productSchema = {
+  businesses,
+  locations,
+  staff,
+  googleConnections,
+  reviewRequests,
+  funnelVisits,
+  feedback,
+};

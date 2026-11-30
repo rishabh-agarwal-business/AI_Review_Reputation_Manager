@@ -23,7 +23,9 @@
     "pg": "^8.16.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.0",
-    "@nestjs/throttler": "^6.4.0"
+    "@nestjs/throttler": "^6.4.0",
+    "@nestjs/bullmq": "^11.0.0",
+    "bullmq": "^5.56.0"
   },
   "dependencies": {
     "@platform/shared": "0.1.0",
@@ -48,7 +50,9 @@
     "rxjs": "^7.8.2",
     "ts-jest": "^29.4.0",
     "@nestjs/throttler": "^6.8.0",
-    "@types/cookie-parser": "^1.4.9"
+    "@types/cookie-parser": "^1.4.9",
+    "@nestjs/bullmq": "^11.0.5",
+    "bullmq": "^5.81.6"
   },
   "jest": {
     "preset": "ts-jest",

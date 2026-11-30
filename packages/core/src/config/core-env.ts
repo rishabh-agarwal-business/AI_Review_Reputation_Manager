@@ -33,6 +33,23 @@ export const coreEnvSchema = z.object({
     .refine((v) => Buffer.from(v, 'base64').length === 32, 'ENCRYPTION_KEY must be 32 bytes, base64 encoded'),
   COOKIE_DOMAIN: z.string().optional(),
 
+  /** Run BullMQ processors in this process. Set false on web-facing API tasks when a worker service runs them. */
+  WORKERS_ENABLED: z
+    .enum(['true', 'false', '1', '0'])
+    .default('true')
+    .transform((v) => v === 'true' || v === '1'),
+  QUEUE_PREFIX: z.string().default('q'),
+
+  // WhatsApp Business Cloud API (Meta). Unset = messages are simulated and logged (development).
+  WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
+  WHATSAPP_ACCESS_TOKEN: z.string().optional(),
+  WHATSAPP_APP_SECRET: z.string().optional(),
+  WHATSAPP_VERIFY_TOKEN: z.string().optional(),
+  WHATSAPP_API_VERSION: z.string().default('v21.0'),
+
+  // MSG91 SMS (DLT-registered templates). Unset = SMS is simulated and logged.
+  MSG91_AUTH_KEY: z.string().optional(),
+
   STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
   STORAGE_LOCAL_DIR: z.string().default('./uploads'),
   AWS_REGION: z.string().default('ap-south-1'),

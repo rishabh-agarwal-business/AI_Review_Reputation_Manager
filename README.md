@@ -14,7 +14,7 @@ apps/
   web/            Next.js 15 + Tailwind 4 dashboard, public review pages, staff mobile page
 packages/
   core/           @platform/core — reusable Nest modules: config, database, auth, multi-tenancy,
-                  storage (and, from later weeks: jobs, WhatsApp/SMS, AI, billing, admin)
+                  storage, jobs (BullMQ), messaging (WhatsApp + SMS) — and from later weeks: AI, billing, admin
   shared/         @platform/shared — zod schemas and types used by both apps
 infra/            docker-compose for local Postgres + Redis; AWS deploy config
 ```
@@ -55,6 +55,14 @@ Generate secrets with `openssl rand -base64 48` (JWT) and `openssl rand -base64 
 
 After changing a schema: `npm run build -w @platform/core && npm run db:generate`.
 
+## Messaging
+
+`MessagingModule.forRoot({ templates })` gives any product WhatsApp (Meta Cloud API) and SMS (MSG91) with:
+queued and scheduled sends (BullMQ), retries with backoff, automatic SMS fallback when WhatsApp fails,
+delivery receipts via webhook, and a record of every message in `outbound_messages`.
+Without provider keys, sends are **simulated** and logged, so local development works offline.
+Template setup: [docs/whatsapp-templates.md](docs/whatsapp-templates.md).
+
 ## Auth model
 
 - Email + password (argon2id). Access token: JWT, 15 min, httpOnly cookie. Refresh token: random,
@@ -67,6 +75,6 @@ After changing a schema: `npm run build -w @platform/core && npm run db:generate
 | Week | Scope | Status |
 |------|-------|--------|
 | 1 | Monorepo, core (auth, tenancy, DB, storage), onboarding, branches, staff, Google profile connect | ✅ |
-| 2 | Review requests over WhatsApp/SMS, QR + NFC, rating funnel page, private feedback form | ⏳ |
+| 2 | Review requests over WhatsApp/SMS, QR + NFC, rating funnel page, private feedback form | ✅ |
 | 3 | Review inbox sync, AI reply drafts, bad-review alerts | ⏳ |
 | 4 | Dashboard, Razorpay billing (trial, GST invoices), admin, AWS deploy | ⏳ |
