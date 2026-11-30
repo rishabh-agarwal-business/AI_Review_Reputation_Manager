@@ -193,7 +193,7 @@ export class AdminAnalyticsService {
       select case
           when s.tenant_id is null then 'No plan'
           when s.status in ('trialing','pending') and s.trial_ends_at > now() then 'Free trial'
-          when s.status in ('active','past_due') and s.razorpay_subscription_id is null then 'Free plan (admin)'
+          when s.status in ('active','past_due') and s.razorpay_subscription_id is null then 'Free access'
           when s.status in ('active','past_due') then initcap(s.plan)
           else 'Lapsed' end as bucket,
         count(*)::int as n

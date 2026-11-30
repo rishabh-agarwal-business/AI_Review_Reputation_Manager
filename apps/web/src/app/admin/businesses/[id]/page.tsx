@@ -114,11 +114,11 @@ export default function AdminBusiness() {
           Extend trial
         </button>
         <button className="btn-secondary py-2 text-sm" onClick={() => setDialog('plan')} disabled={paidByRazorpay} title={paidByRazorpay ? 'Pays through Razorpay' : undefined}>
-          Give a free plan
+          Give free access
         </button>
         {s?.state === 'complimentary' && (
           <button className="btn-secondary py-2 text-sm" onClick={() => setDialog('endPlan')}>
-            End free plan
+            End free access
           </button>
         )}
         <button className="btn-secondary py-2 text-sm" onClick={() => setDialog('member')}>
@@ -293,14 +293,14 @@ export default function AdminBusiness() {
         onConfirm={(t) => run(() => api(`/admin/tenants/${b.id}/extend-trial`, { body: { days: Number(t) || 14 } }), 'Trial extended')}
         onClose={() => setDialog(null)}
       />
-      <PlanDialog open={dialog === 'plan'} branches={b.branches.length} onClose={() => setDialog(null)} onGive={(body) => run(() => api(`/admin/businesses/${b.id}/plan`, { body }), 'Free plan given')} />
+      <PlanDialog open={dialog === 'plan'} branches={b.branches.length} onClose={() => setDialog(null)} onGive={(body) => run(() => api(`/admin/businesses/${b.id}/plan`, { body }), 'Free access given')} />
       <ConfirmDialog
         open={dialog === 'endPlan'}
-        title="End the free plan now?"
+        title="End free access now?"
         body="Paid features stop straight away. Their review page keeps working."
         confirmLabel="End plan"
         danger
-        onConfirm={() => run(() => api(`/admin/businesses/${b.id}/plan/end`, { method: 'POST' }), 'Free plan ended')}
+        onConfirm={() => run(() => api(`/admin/businesses/${b.id}/plan/end`, { method: 'POST' }), 'Free access ended')}
         onClose={() => setDialog(null)}
       />
       <ConfirmDialog
@@ -421,29 +421,49 @@ function ProfileCard({ b, onSaved }: { b: Detail; onSaved: () => void }) {
 
 function PlanDialog({ open, branches, onClose, onGive }: { open: boolean; branches: number; onClose: () => void; onGive: (b: Record<string, unknown>) => Promise<void> }) {
   const [plan, setPlan] = useState('growth');
-  const [months, setMonths] = useState('1');
+  const [length, setLength] = useState('1');
   const [qty, setQty] = useState(String(Math.max(1, branches)));
   const [busy, setBusy] = useState(false);
+  const forever = length === 'forever';
   return (
-    <Modal open={open} title="Give a free plan" onClose={onClose}>
+    <Modal open={open} title="Give free access" onClose={onClose}>
       <form
         className="space-y-3"
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);
-          await onGive({ plan, interval: 'monthly', quantity: plan === 'multi' ? Number(qty) || 1 : 1, days: Math.round((Number(months) || 1) * 30), note: 'Given from admin' });
+          await onGive({
+            plan,
+            interval: 'monthly',
+            quantity: plan === 'multi' ? Number(qty) || 1 : 1,
+            // "No end date" is ten years: long enough to never matter, still a real date in the database.
+            days: forever ? 3650 : Math.round(Number(length) * 30),
+            note: forever ? 'Free access with no end date' : `Free access for ${length} month(s)`,
+          });
           setBusy(false);
         }}
       >
-        <p className="text-slate">No payment is taken. When the time runs out the plan stops, like an ended subscription.</p>
+        <p className="text-slate">Full access to the plan with no payment. You can end it any time from this page.</p>
         <label className="block">
           <span className="label">Plan</span>
           <Select className="mt-1" options={PLANS} value={plan} onChange={setPlan} aria-label="Plan" />
         </label>
         <div className="grid grid-cols-2 gap-3">
           <label>
-            <span className="label">For how many months</span>
-            <input className="field mt-1" inputMode="numeric" value={months} onChange={(e) => setMonths(e.target.value)} />
+            <span className="label">For how long</span>
+            <Select
+              className="mt-1"
+              aria-label="For how long"
+              value={length}
+              onChange={setLength}
+              options={[
+                { value: '1', label: '1 month' },
+                { value: '3', label: '3 months' },
+                { value: '6', label: '6 months' },
+                { value: '12', label: '1 year' },
+                { value: 'forever', label: 'No end date' },
+              ]}
+            />
           </label>
           {plan === 'multi' && (
             <label>
@@ -457,7 +477,7 @@ function PlanDialog({ open, branches, onClose, onGive }: { open: boolean; branch
             Cancel
           </button>
           <button className="btn-primary" disabled={busy}>
-            {busy ? 'Working…' : 'Give plan'}
+            {busy ? 'Working…' : 'Give access'}
           </button>
         </div>
       </form>

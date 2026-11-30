@@ -26,6 +26,17 @@ export class AuthController {
   ) {}
 
   /** Lets the web app show or hide the "Continue with Google" button. */
+  /**
+   * Cheap "is someone probably signed in here?" hint for public pages (e.g. to show "Dashboard" instead of
+   * "Sign in"). Only checks that a session cookie exists; always 200, so anonymous visitors log no errors.
+   */
+  @Public()
+  @Get('session')
+  session(@Req() req: Request) {
+    const c = (req.cookies ?? {}) as Record<string, string | undefined>;
+    return { signedIn: !!(c[ACCESS_COOKIE] || c[REFRESH_COOKIE]) };
+  }
+
   @Public()
   @Get('google/status')
   googleStatus() {

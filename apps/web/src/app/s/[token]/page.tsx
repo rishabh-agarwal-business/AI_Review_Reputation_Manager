@@ -5,6 +5,7 @@ import useSWR from 'swr';
 import { Mark } from '@/components/Stars';
 import { api, ApiError, fetcher } from '@/lib/api';
 import { Select } from '@/components/Select';
+import { FullPageLoader } from '@/components/ui';
 
 interface Portal {
   staffName: string;
@@ -30,7 +31,7 @@ export default function StaffPage({ params }: { params: Promise<{ token: string 
       </p>
     );
   }
-  if (!data) return <p className="grid min-h-dvh place-items-center text-slate">Loading…</p>;
+  if (!data) return <FullPageLoader />;
 
   async function send(body: Record<string, unknown>, form?: HTMLFormElement) {
     setBusy(true);
@@ -63,7 +64,7 @@ export default function StaffPage({ params }: { params: Promise<{ token: string 
   }
 
   return (
-    <main className="mx-auto min-h-dvh max-w-md px-4 sm:px-6 py-6">
+    <main id="main" className="mx-auto min-h-dvh max-w-md px-4 sm:px-6 py-6">
       <Mark />
       <h1 className="mt-8 text-2xl">Ask for a review</h1>
       <p className="text-slate">

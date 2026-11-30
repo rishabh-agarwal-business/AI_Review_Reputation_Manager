@@ -149,7 +149,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               ))}
             </nav>
           </header>
-          <main className="mx-auto max-w-[1280px] px-3.5 pt-5 pb-16 sm:px-6 lg:px-8 lg:pt-8">
+          <main id="main" className="mx-auto max-w-[1280px] px-3.5 pt-5 pb-16 sm:px-6 lg:px-8 lg:pt-8">
             <div key={path} className="page-enter">
               {children}
             </div>

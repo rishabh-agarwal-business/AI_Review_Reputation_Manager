@@ -35,9 +35,9 @@ export default function SignupPage() {
 
   return (
     <>
-      <h1 className="text-3xl">Start your free trial</h1>
+      <h1 className="text-[1.75rem] leading-tight">Start your free trial</h1>
       <p className="mt-1 text-slate">14 days free. No card needed.</p>
-      <div className="mt-8">
+      <div className="mt-6">
         <GoogleButton label="Sign up with Google" />
       </div>
       <OrDivider />
@@ -71,7 +71,7 @@ export default function SignupPage() {
       </p>
       <p className="mt-6 text-slate">
         Already have an account?{' '}
-        <Link href="/login" className="font-semibold text-ink underline underline-offset-4">
+        <Link href="/login" className="font-semibold text-brand-ink underline underline-offset-4">
           Sign in
         </Link>
       </p>

@@ -10,6 +10,7 @@ import { Pager } from '@/components/Pager';
 import { api, ApiError, fetcher, fieldErrors } from '@/lib/api';
 import { GST_STATES, rupees } from '@/lib/gst';
 import { Select } from '@/components/Select';
+import { PageLoader } from '@/components/ui';
 
 interface Plan {
   key: string;
@@ -52,7 +53,7 @@ export default function BillingPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  if (!data) return <p className="text-slate">Loading…</p>;
+  if (!data) return <PageLoader />;
   const e = data.entitlements;
   const sub = data.subscription;
   const paid = sub && ['active', 'past_due'].includes(sub.status);

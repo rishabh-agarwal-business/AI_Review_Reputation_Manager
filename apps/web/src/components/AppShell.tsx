@@ -126,7 +126,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </p>
         </header>
 
-        <main className="mx-auto max-w-6xl px-3.5 pt-5 pb-28 sm:px-6 md:pt-8 md:pb-12 lg:px-10">
+        <main id="main" className="mx-auto max-w-6xl px-3.5 pt-5 pb-28 sm:px-6 md:pt-8 md:pb-12 lg:px-10">
           <TrialBanner e={billing?.entitlements} />
           <div key={path} className="page-enter">
             {children}

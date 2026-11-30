@@ -78,3 +78,37 @@ export function Segmented<T extends string | number>({
     </div>
   );
 }
+
+/**
+ * Loading indicator: five stars filling in one after another, like a rating being given.
+ * Announced to screen readers through role="status"; with reduced motion the stars just show.
+ */
+export function StarLoader({ label = 'Loading', size = 22, className = '' }: { label?: string; size?: number; className?: string }) {
+  return (
+    <span role="status" aria-label={label} className={`inline-flex items-center gap-1 ${className}`}>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <svg key={i} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className="star-load" style={{ animationDelay: `${i * 120}ms` }}>
+          <path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" />
+        </svg>
+      ))}
+    </span>
+  );
+}
+
+/** Full-screen loading state (page shell, public pages). */
+export function FullPageLoader({ label = 'Loading' }: { label?: string }) {
+  return (
+    <div className="grid min-h-dvh place-items-center">
+      <StarLoader label={label} size={28} />
+    </div>
+  );
+}
+
+/** Loading state inside a page. */
+export function PageLoader({ label = 'Loading' }: { label?: string }) {
+  return (
+    <div className="grid place-items-center py-20">
+      <StarLoader label={label} />
+    </div>
+  );
+}

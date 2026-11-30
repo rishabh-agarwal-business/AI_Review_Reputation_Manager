@@ -17,13 +17,13 @@ export function LegalLayout({ title, intro, children, updated = true }: { title:
     <div className="min-h-dvh">
       <header className="border-b border-line bg-card">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 sm:px-6 py-3.5">
-          <Link href="/" aria-label={`${COMPANY.brand} home`}>
+          <Link href="/">
             <Mark />
           </Link>
           <ThemeToggle />
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-4 sm:px-6 py-12">
+      <main id="main" className="mx-auto max-w-3xl px-4 sm:px-6 py-12">
         <h1 className="text-[clamp(2rem,4vw,2.75rem)] tracking-[-0.02em]">{title}</h1>
         {updated && <p className="mt-2 text-sm text-slate">Last updated {COMPANY.lastUpdated}</p>}
         {intro && <p className="mt-6 max-w-[65ch] text-lg text-slate">{intro}</p>}

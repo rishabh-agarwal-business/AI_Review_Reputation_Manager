@@ -6,7 +6,7 @@ import useSWR from 'swr';
 import { Stars } from '@/components/Stars';
 import { ChartCard, FunnelBars, RatingTrend, StarBreakdown, TopicBars } from '@/components/DashboardCharts';
 import { WeeklyChart } from '@/components/WeeklyChart';
-import { CountUp, PageSkeleton, Segmented } from '@/components/ui';
+import { CountUp, PageSkeleton, Segmented, StarLoader } from '@/components/ui';
 import { fetcher } from '@/lib/api';
 import type { Business, Location } from '@/lib/types';
 
@@ -77,7 +77,7 @@ export default function DashboardHome() {
               <p className="mt-2 text-white/75">{data.rating.totalReviews.toLocaleString('en-IN')} reviews in total</p>
             </>
           ) : (
-            <p className="mt-2 text-white/80">{data ? 'Connect Google to see your rating here.' : 'Loading…'}</p>
+            <p className="mt-2 text-white/80">{data ? 'Connect Google to see your rating here.' : <StarLoader />}</p>
           )}
         </div>
         <dl className="stagger grid grid-cols-2 gap-3 sm:gap-4">

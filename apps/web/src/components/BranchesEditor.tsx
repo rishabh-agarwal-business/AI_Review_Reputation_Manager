@@ -6,6 +6,7 @@ import useSWR from 'swr';
 import { Field, FormError } from '@/components/Field';
 import { api, ApiError, fetcher, fieldErrors } from '@/lib/api';
 import type { Location } from '@/lib/types';
+import { mapsLinks } from '@platform/shared';
 
 export function BranchesEditor() {
   const { data, mutate } = useSWR<Location[]>('/locations', fetcher);
@@ -29,14 +30,17 @@ export function BranchesEditor() {
     }
   }
 
-  async function saveReviewLink(id: string, url: string) {
+  async function saveBranch(id: string, f: FormData) {
     setError(null);
     try {
-      await api(`/locations/${id}`, { method: 'PATCH', body: { googleReviewUrl: url } });
+      const body: Record<string, unknown> = { name: String(f.get('name') ?? '').trim(), address: String(f.get('address') ?? '').trim() };
+      const url = String(f.get('url') ?? '').trim();
+      if (url) body.googleReviewUrl = url;
+      await api(`/locations/${id}`, { method: 'PATCH', body });
       setEditing(null);
       await mutate();
     } catch (err) {
-      setError(err instanceof ApiError ? (err.issues?.[0]?.message ?? err.message) : 'Could not save the link.');
+      setError(err instanceof ApiError ? (err.issues?.[0]?.message ?? err.message) : 'Could not save the branch.');
     }
   }
 
@@ -58,14 +62,28 @@ export function BranchesEditor() {
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <p className="font-semibold">{b.name}</p>
-                {b.address && <p className="text-sm text-slate">{b.address}</p>}
+                {b.address ? (
+                  <p className="text-sm text-slate">
+                    {b.address}{' '}
+                    <a
+                      href={mapsLinks(b).view}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-brand-ink underline-offset-4 hover:underline"
+                    >
+                      Map<span className="sr-only"> of {b.name} (opens Google Maps)</span>
+                    </a>
+                  </p>
+                ) : (
+                  <p className="text-sm text-slate">Add the address so customers get directions on your review page.</p>
+                )}
               </div>
               <div className="flex gap-1">
                 <Link href={`/dashboard/branches/${b.id}/print`} className="btn-ghost text-sm">
                   QR card
                 </Link>
                 <button className="btn-ghost text-sm" onClick={() => setEditing(editing === b.id ? null : b.id)}>
-                  {b.googleReviewUrl ? 'Edit review link' : 'Add review link'}
+                  {editing === b.id ? 'Close' : 'Edit'}
                 </button>
                 {data.length > 1 && (
                   <button className="btn-ghost text-sm hover:text-chilli" onClick={() => remove(b)}>
@@ -79,25 +97,42 @@ export function BranchesEditor() {
             </p>
             {editing === b.id && (
               <form
-                className="mt-3 flex flex-wrap gap-2"
+                className="mt-3 grid gap-3 rounded-[var(--radius-field)] bg-paper p-3 sm:grid-cols-2"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  saveReviewLink(b.id, String(new FormData(e.currentTarget).get('url')));
+                  void saveBranch(b.id, new FormData(e.currentTarget));
                 }}
               >
-                <label className="sr-only" htmlFor={`url-${b.id}`}>
-                  Google review link
+                <label className="block">
+                  <span className="label">Branch name</span>
+                  <input name="name" className="field mt-1" defaultValue={b.name} required minLength={2} />
                 </label>
-                <input
-                  id={`url-${b.id}`}
-                  name="url"
-                  type="url"
-                  className="field min-w-0 flex-1"
-                  placeholder="https://g.page/r/…/review"
-                  defaultValue={b.googleReviewUrl ?? ''}
-                  required
-                />
-                <button className="btn-secondary">Save link</button>
+                <label className="block">
+                  <span className="label">Address</span>
+                  <input name="address" className="field mt-1" defaultValue={b.address ?? ''} placeholder="Shop 4, Civil Lines, Rudrapur" autoComplete="street-address" />
+                </label>
+                <label className="block sm:col-span-2">
+                  <span className="label">Google review link</span>
+                  <input
+                    name="url"
+                    type="url"
+                    className="field mt-1"
+                    placeholder="https://g.page/r/…/review"
+                    defaultValue={b.googleReviewUrl ?? ''}
+                    disabled={!!b.googleLocationName}
+                  />
+                  <span className="hint">
+                    {b.googleLocationName
+                      ? 'Set automatically because this branch is linked to Google.'
+                      : 'On Google, open your business profile, tap “Ask for reviews” and copy the link.'}
+                  </span>
+                </label>
+                <div className="flex gap-2 sm:col-span-2">
+                  <button className="btn-primary py-2">Save branch</button>
+                  <button type="button" className="btn-ghost" onClick={() => setEditing(null)}>
+                    Cancel
+                  </button>
+                </div>
               </form>
             )}
           </li>

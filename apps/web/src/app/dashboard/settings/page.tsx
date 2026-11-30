@@ -9,6 +9,7 @@ import { api, ApiError, fetcher, fieldErrors } from '@/lib/api';
 import { CATEGORY_LABELS } from '@/lib/labels';
 import type { Business } from '@/lib/types';
 import { Select } from '@/components/Select';
+import { PageLoader } from '@/components/ui';
 
 const TONES = { warm: 'Warm', friendly: 'Friendly', professional: 'Professional', formal: 'Formal' };
 const LANGUAGES = { en: 'English', hi: 'Hindi', hinglish: 'Hinglish' };
@@ -20,7 +21,7 @@ export default function SettingsPage() {
   const [saved, setSaved] = useState(false);
   const [uploading, setUploading] = useState(false);
 
-  if (!biz) return <p className="text-slate">Loading…</p>;
+  if (!biz) return <PageLoader />;
 
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

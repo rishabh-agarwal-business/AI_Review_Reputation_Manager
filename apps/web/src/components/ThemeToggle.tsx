@@ -7,7 +7,7 @@ export type ThemeChoice = 'light' | 'dark' | 'system';
 const KEY = 'theme';
 
 /** Runs in <head> before paint so there is no flash of the wrong theme. Keep it tiny and dependency-free. */
-export const themeInitScript = `(function(){try{var c=localStorage.getItem('${KEY}');var d=c==='dark'||(c!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}})();`;
+export const themeInitScript = `(function(){try{var c=localStorage.getItem('${KEY}');var d=c==='dark'||(c!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}document.documentElement.classList.add('js')})();`;
 
 const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)').matches;
 

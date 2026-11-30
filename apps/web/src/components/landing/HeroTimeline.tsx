@@ -37,7 +37,7 @@ const EVENTS: Event[] = [
 const DOT: Record<Event['kind'], string> = {
   whatsapp: 'bg-leaf',
   rating: 'bg-marigold',
-  google: 'bg-[#4a64b0]',
+  google: 'bg-brand',
   ai: 'bg-brand',
 };
 

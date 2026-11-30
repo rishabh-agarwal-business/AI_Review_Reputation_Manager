@@ -228,7 +228,8 @@ export function ReviewCard({
   );
 }
 
-const AVATAR_TONES = ['bg-marigold-soft text-marigold', 'bg-leaf-soft text-leaf', 'bg-chilli-soft text-chilli', 'bg-paper text-ink'];
+// Each pair passes 4.5:1 contrast in light and dark themes.
+const AVATAR_TONES = ['bg-marigold-soft text-[#92400e] dark:text-marigold', 'bg-leaf-soft text-leaf', 'bg-brand-soft text-brand-ink', 'bg-paper text-ink'];
 
 function avatarTone(name: string) {
   let h = 0;

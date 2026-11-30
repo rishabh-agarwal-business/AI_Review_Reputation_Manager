@@ -37,7 +37,7 @@ function ResetForm() {
   if (!token) {
     return (
       <>
-        <h1 className="text-3xl">This link is incomplete</h1>
+        <h1 className="text-[1.75rem] leading-tight">This link is incomplete</h1>
         <p className="mt-2 text-slate">Open the link from the WhatsApp message again, or ask for a new one.</p>
         <Link href="/forgot-password" className="btn-primary mt-6 w-full">
           Get a new link
@@ -48,9 +48,9 @@ function ResetForm() {
 
   return (
     <>
-      <h1 className="text-3xl">Choose a new password</h1>
+      <h1 className="text-[1.75rem] leading-tight">Choose a new password</h1>
       <p className="mt-1 text-slate">You&rsquo;ll be signed in, and signed out everywhere else.</p>
-      <form className="mt-8 space-y-4" onSubmit={onSubmit} noValidate>
+      <form className="mt-6 space-y-4" onSubmit={onSubmit} noValidate>
         <FormError message={error} />
         <Field label="New password" name="password" type="password" autoComplete="new-password" required hint="At least 8 characters" error={fields.password} />
         <Field label="Type it again" name="confirm" type="password" autoComplete="new-password" required error={fields.confirm} />
@@ -60,7 +60,7 @@ function ResetForm() {
       </form>
       {error && (
         <p className="mt-4 text-slate">
-          <Link href="/forgot-password" className="font-semibold text-ink underline underline-offset-4">
+          <Link href="/forgot-password" className="font-semibold text-brand-ink underline underline-offset-4">
             Send a new link
           </Link>
         </p>

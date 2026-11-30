@@ -4,6 +4,7 @@ import { use, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { api, ApiError } from '@/lib/api';
+import { FullPageLoader } from '@/components/ui';
 
 interface PageData {
   visitId: string;
@@ -11,6 +12,8 @@ interface PageData {
   locationName: string;
   logoUrl: string | null;
   googleReviewUrl: string | null;
+  address: string | null;
+  directionsUrl: string | null;
   customerName: string | null;
 }
 
@@ -75,10 +78,10 @@ function Funnel({ slug }: { slug: string }) {
   }
 
   if (error && !data) return <Centered>{error}</Centered>;
-  if (!data) return <Centered>Loading…</Centered>;
+  if (!data) return <FullPageLoader />;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-4 sm:px-6 py-8">
+    <main id="main" className="mx-auto flex min-h-dvh max-w-md flex-col px-4 sm:px-6 py-8">
       <header className="flex items-center gap-3">
         {data.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -88,10 +91,24 @@ function Funnel({ slug }: { slug: string }) {
             {data.businessName[0]}
           </span>
         )}
-        <div>
+        <div className="min-w-0">
           <p className="font-bold leading-tight">{data.businessName}</p>
           {data.locationName !== data.businessName && <p className="text-sm text-slate">{data.locationName}</p>}
+          {data.address && <p className="truncate text-sm text-slate">{data.address}</p>}
         </div>
+        {data.directionsUrl && (
+          <a
+            href={data.directionsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1.5 text-sm font-semibold text-brand-ink hover:border-brand/50"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 11l18-8-8 18-2-8z" />
+            </svg>
+            Directions<span className="sr-only"> to {data.businessName} (opens Google Maps)</span>
+          </a>
+        )}
       </header>
 
       <section className="mt-14 flex-1 page-enter" aria-live="polite">

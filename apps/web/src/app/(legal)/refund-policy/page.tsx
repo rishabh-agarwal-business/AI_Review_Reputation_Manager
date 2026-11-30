@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { LegalLayout } from '@/components/LegalLayout';
 import { COMPANY } from '@/lib/company';
 
-export const metadata: Metadata = { title: 'Refund & cancellation policy' };
+export const metadata: Metadata = { title: 'Refund & cancellation policy', alternates: { canonical: '/refund-policy' } };
 
 export default function RefundPage() {
   const c = COMPANY;

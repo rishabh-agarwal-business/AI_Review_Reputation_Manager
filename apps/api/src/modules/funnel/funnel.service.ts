@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Database, InjectDb, tenants } from '@platform/core';
 import type { FeedbackInput } from '@platform/shared';
+import { mapsLinks } from '@platform/shared';
 import { and, eq } from 'drizzle-orm';
 import { businesses, feedback, funnelVisits, locations, reviewRequests } from '../../db';
 import { RequestsService } from '../requests/requests.service';
@@ -23,6 +24,8 @@ export class FunnelService {
         locationId: locations.id,
         tenantId: locations.tenantId,
         locationName: locations.name,
+        address: locations.address,
+        googlePlaceId: locations.googlePlaceId,
         googleReviewUrl: locations.googleReviewUrl,
         businessName: tenants.name,
         tenantStatus: tenants.status,
@@ -53,6 +56,8 @@ export class FunnelService {
       logoUrl: row.logoUrl,
       category: row.category,
       googleReviewUrl: row.googleReviewUrl,
+      address: row.address,
+      directionsUrl: row.address || row.googlePlaceId ? mapsLinks({ name: row.businessName, address: row.address, googlePlaceId: row.googlePlaceId }).directions : null,
       customerName: request?.customerName ?? null,
     };
   }

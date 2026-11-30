@@ -35,7 +35,7 @@ const FILTERS = [
   ['all', 'All'],
   ['paying', 'Paying'],
   ['trial', 'Trial'],
-  ['complimentary', 'Free plan'],
+  ['complimentary', 'Free access'],
   ['past_due', 'Retrying'],
   ['lapsed', 'Lapsed'],
   ['suspended', 'Suspended'],

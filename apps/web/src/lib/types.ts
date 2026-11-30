@@ -21,6 +21,7 @@ export interface Location {
   address: string | null;
   slug: string;
   googleLocationName: string | null;
+  googlePlaceId?: string | null;
   googleReviewUrl: string | null;
 }
 

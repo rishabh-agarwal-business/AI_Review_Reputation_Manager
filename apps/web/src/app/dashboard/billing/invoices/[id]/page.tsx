@@ -5,6 +5,7 @@ import { use } from 'react';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/api';
 import { rupees, stateName } from '@/lib/gst';
+import { PageLoader } from '@/components/ui';
 
 interface Invoice {
   number: string;
@@ -31,7 +32,7 @@ const r = (p: number) => rupees(p, { decimals: true });
 export default function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { data: inv } = useSWR<Invoice>(`/billing/invoices/${id}`, fetcher);
-  if (!inv) return <p className="text-slate">Loading…</p>;
+  if (!inv) return <PageLoader />;
   const intra = inv.igst === 0;
 
   return (

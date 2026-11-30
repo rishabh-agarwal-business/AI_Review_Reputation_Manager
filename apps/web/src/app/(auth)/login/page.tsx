@@ -29,9 +29,9 @@ export default function LoginPage() {
 
   return (
     <>
-      <h1 className="text-3xl">Sign in</h1>
-      <p className="mt-1 text-slate">Welcome back.</p>
-      <div className="mt-8 space-y-3">
+      <h1 className="text-[1.75rem] leading-tight">Welcome back</h1>
+      <p className="mt-1 text-slate">Sign in to see your reviews and requests.</p>
+      <div className="mt-6 space-y-3">
         <FormError message={googleError} />
         <GoogleButton />
       </div>
@@ -41,17 +41,19 @@ export default function LoginPage() {
         <Field label="Email" name="email" type="email" autoComplete="email" required />
         <div>
           <Field label="Password" name="password" type="password" autoComplete="current-password" required />
-          <Link href="/forgot-password" className="mt-1.5 inline-block text-sm text-slate underline underline-offset-4 hover:text-ink">
-            Forgot password?
-          </Link>
+          <div className="mt-1.5 flex justify-end">
+            <Link href="/forgot-password" className="inline-block py-1 text-sm font-semibold text-brand-ink underline-offset-4 hover:underline">
+              Forgot password?
+            </Link>
+          </div>
         </div>
         <button className="btn-primary w-full" disabled={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
-      <p className="mt-6 text-slate">
+      <p className="mt-6 border-t border-line pt-5 text-center text-slate">
         New here?{' '}
-        <Link href="/signup" className="font-semibold text-ink underline underline-offset-4">
+        <Link href="/signup" className="font-semibold text-brand-ink underline underline-offset-4">
           Start your 14-day free trial
         </Link>
       </p>

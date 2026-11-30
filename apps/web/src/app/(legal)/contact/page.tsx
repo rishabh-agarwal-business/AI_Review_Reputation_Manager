@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { LegalLayout } from '@/components/LegalLayout';
 import { COMPANY } from '@/lib/company';
 
-export const metadata: Metadata = { title: 'Contact us' };
+export const metadata: Metadata = { title: 'Contact us', alternates: { canonical: '/contact' } };
 
 export default function ContactPage() {
   const c = COMPANY;

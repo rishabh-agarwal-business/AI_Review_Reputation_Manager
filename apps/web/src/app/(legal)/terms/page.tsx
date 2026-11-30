@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { LegalLayout } from '@/components/LegalLayout';
 import { COMPANY } from '@/lib/company';
 
-export const metadata: Metadata = { title: 'Terms of service' };
+export const metadata: Metadata = { title: 'Terms of service', alternates: { canonical: '/terms' } };
 
 export default function TermsPage() {
   const c = COMPANY;

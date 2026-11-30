@@ -46,3 +46,17 @@ export const linkGoogleLocationSchema = z.object({
   googleAccountName: z.string().regex(/^accounts\/\d+$/),
 });
 export type LinkGoogleLocationInput = z.infer<typeof linkGoogleLocationSchema>;
+
+/**
+ * Google Maps links for a branch, built with the official Maps URLs API (no key needed).
+ * The place id, when the branch is linked to Google, pins the exact listing; else the name and address are searched.
+ */
+export function mapsLinks(b: { name: string; address?: string | null; googlePlaceId?: string | null }) {
+  const query = encodeURIComponent([b.name, b.address].filter(Boolean).join(', '));
+  const place = b.googlePlaceId ? `&query_place_id=${encodeURIComponent(b.googlePlaceId)}` : '';
+  const destPlace = b.googlePlaceId ? `&destination_place_id=${encodeURIComponent(b.googlePlaceId)}` : '';
+  return {
+    view: `https://www.google.com/maps/search/?api=1&query=${query}${place}`,
+    directions: `https://www.google.com/maps/dir/?api=1&destination=${query}${destPlace}`,
+  };
+}

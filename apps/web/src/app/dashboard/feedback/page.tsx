@@ -7,6 +7,7 @@ import { Pager } from '@/components/Pager';
 import { Stars } from '@/components/Stars';
 import { api, fetcher } from '@/lib/api';
 import { formatPhone, timeAgo } from '@/lib/labels';
+import { StarLoader } from '@/components/ui';
 
 interface FeedbackRow {
   id: string;
@@ -63,7 +64,7 @@ export default function FeedbackPage() {
       </div>
 
       {!data ? (
-        <p className="mt-4 text-slate">Loading…</p>
+        <div className="mt-6"><StarLoader /></div>
       ) : data.items.length === 0 ? (
         <p className="mt-4 text-slate">{status === 'new' ? 'Nothing waiting. Good going.' : 'No feedback here yet.'}</p>
       ) : (

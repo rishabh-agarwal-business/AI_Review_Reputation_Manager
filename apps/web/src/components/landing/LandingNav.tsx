@@ -23,8 +23,9 @@ export function LandingNav() {
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     // Signed-in visitors get a shortcut to their dashboard instead of "Sign in".
-    fetch('/api/auth/me', { credentials: 'include' })
-      .then((r) => setSignedIn(r.ok))
+    fetch('/api/auth/session', { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : { signedIn: false }))
+      .then((d: { signedIn?: boolean }) => setSignedIn(!!d.signedIn))
       .catch(() => undefined);
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
@@ -35,13 +36,13 @@ export function LandingNav() {
         solid || open ? 'border-b border-white/10 bg-night/95 backdrop-blur' : 'bg-transparent'
       }`}
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 py-3.5">
-        <Link href="/" aria-label="Rating Badhao home">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 py-3.5">
+        <Link href="/">
           <Mark inverted />
         </Link>
         <nav className="hidden items-center gap-7 text-white/75 md:flex" aria-label="Sections">
           {LINKS.map(([href, label]) => (
-            <a key={href} href={href} className="hover:text-white">
+            <a key={href} href={href} className="inline-block py-2 hover:text-white">
               {label}
             </a>
           ))}
@@ -79,7 +80,7 @@ export function LandingNav() {
         </div>
       </div>
       {open && (
-        <nav id="mobile-sections" className="border-t border-white/10 px-4 sm:px-6 pb-4 md:hidden" aria-label="Sections">
+        <nav id="mobile-sections" className="border-t border-white/10 px-4 sm:px-6 lg:px-8 pb-4 md:hidden" aria-label="Sections">
           {LINKS.map(([href, label]) => (
             <a key={href} href={href} onClick={() => setOpen(false)} className="block py-2.5 text-white/85">
               {label}

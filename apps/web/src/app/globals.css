@@ -4,7 +4,8 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 @theme {
-  --font-sans: 'Mukta', ui-sans-serif, system-ui, sans-serif;
+  /* Hindi text uses the phone's own Devanagari font (Noto Sans Devanagari, Kohinoor): no 300 KB download. */
+  --font-sans: var(--font-mukta), ui-sans-serif, system-ui, 'Noto Sans Devanagari', 'Kohinoor Devanagari', sans-serif;
 
   --color-ink: #15173a;
   --color-ink-soft: #3a3d63;
@@ -20,9 +21,9 @@
   --color-slate: #5e6483;
   --color-marigold: #f59e0b;
   --color-marigold-soft: #fff4db;
-  --color-leaf: #059669;
+  --color-leaf: #047857;
   --color-leaf-soft: #e3f7ef;
-  --color-chilli: #e11d48;
+  --color-chilli: #be123c;
   --color-chilli-soft: #ffe8ee;
   --color-night: #1e1b4b;
 
@@ -90,9 +91,9 @@
   --color-slate: #5e6483;
   --color-marigold: #f59e0b;
   --color-marigold-soft: #fff4db;
-  --color-leaf: #059669;
+  --color-leaf: #047857;
   --color-leaf-soft: #e3f7ef;
-  --color-chilli: #e11d48;
+  --color-chilli: #be123c;
   --color-chilli-soft: #ffe8ee;
   --color-night: #1e1b4b;
   --shadow-card: 0 1px 2px rgb(21 23 58 / 0.04), 0 8px 24px -12px rgb(79 70 229 / 0.18);
@@ -117,9 +118,9 @@
   --color-slate: #5e6483;
   --color-marigold: #f59e0b;
   --color-marigold-soft: #fff4db;
-  --color-leaf: #059669;
+  --color-leaf: #047857;
   --color-leaf-soft: #e3f7ef;
-  --color-chilli: #e11d48;
+  --color-chilli: #be123c;
   --color-chilli-soft: #ffe8ee;
   --color-night: #1e1b4b;
   --shadow-card: 0 1px 2px rgb(21 23 58 / 0.04), 0 8px 24px -12px rgb(79 70 229 / 0.18);
@@ -202,6 +203,71 @@
   animation: pop 0.35s ease-out;
 }
 
+/* Star loader: each star lights up in turn, then they all dim together. */
+@keyframes star-load {
+  0%, 15% { fill: var(--color-line); transform: scale(0.85); }
+  35%, 70% { fill: var(--color-marigold); transform: scale(1); }
+  100% { fill: var(--color-line); transform: scale(0.85); }
+}
+.star-load {
+  fill: var(--color-line);
+  transform-origin: center;
+  animation: star-load 1.5s ease-in-out infinite both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .star-load { fill: var(--color-marigold); transform: none; }
+}
+
+/* ---------- Scroll reveal (components/landing/Reveal.tsx). Hidden only while JS can reveal it. ---------- */
+.js [data-reveal]:not([data-shown]) .rv {
+  opacity: 0;
+  transform: translateY(28px);
+}
+[data-reveal] .rv {
+  transition: opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: calc(var(--i, 0) * 160ms);
+}
+.js [data-reveal]:not([data-shown]) .how-line {
+  transform: scaleX(0);
+}
+.how-line {
+  transform-origin: left;
+  transition: transform 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s;
+}
+
+/* How-it-works demos: they play once when the steps scroll into view; without JS they show the end state. */
+@keyframes type-in { from { max-width: 0; } to { max-width: 11ch; } }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(6px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes star-fill { from { fill: var(--color-line); transform: scale(0.8); } 60% { transform: scale(1.2); } to { fill: var(--color-marigold); transform: scale(1); } }
+@keyframes grow-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.demo-type { max-width: 11ch; }
+.demo-caret { opacity: 0; }
+.demo-star { transform-origin: center; }
+.demo-line { transform-origin: left; }
+[data-shown] .demo-type { animation: type-in 1s steps(11) 0.5s both; }
+[data-shown] .demo-caret { animation: blink 0.8s step-end 0.3s 3; }
+[data-shown] .demo-sent { animation: pop-in 0.45s ease-out 1.7s both; }
+[data-shown] .demo-star { animation: star-fill 0.4s ease-out both; }
+[data-shown] .demo-choices { animation: pop-in 0.45s ease-out 1.6s both; }
+[data-shown] .demo-line { animation: grow-line 0.6s ease-out 0.8s both; }
+
+/* Business strip: scrolls forever, pauses under the pointer, stands still for reduced motion. */
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.marquee {
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.marquee-track {
+  animation: marquee 38s linear infinite;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track { animation: none; flex-wrap: wrap; width: auto; }
+  .marquee-track > ul + ul { display: none; }
+}
+
 /* Landing hero: two soft lights drifting behind the headline. The one ambient animation on the site. */
 @keyframes drift {
   0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
@@ -212,22 +278,23 @@
   content: '';
   position: absolute;
   border-radius: 9999px;
-  filter: blur(70px);
+  will-change: transform;
   animation: drift 18s ease-in-out infinite;
 }
+/* Soft lights drawn with radial gradients: no blur filter, so they are cheap to paint on phones. */
 .hero-glow::before {
-  width: 42rem;
-  height: 42rem;
-  top: -18rem;
-  left: -14rem;
-  background: rgb(99 102 241 / 0.45);
+  width: 56rem;
+  height: 56rem;
+  top: -26rem;
+  left: -20rem;
+  background: radial-gradient(closest-side, rgb(99 102 241 / 0.5), rgb(99 102 241 / 0));
 }
 .hero-glow::after {
-  width: 30rem;
-  height: 30rem;
-  bottom: -16rem;
-  right: -8rem;
-  background: rgb(245 158 11 / 0.22);
+  width: 44rem;
+  height: 44rem;
+  bottom: -24rem;
+  right: -14rem;
+  background: radial-gradient(closest-side, rgb(245 158 11 / 0.26), rgb(245 158 11 / 0));
   animation-delay: -9s;
 }
 

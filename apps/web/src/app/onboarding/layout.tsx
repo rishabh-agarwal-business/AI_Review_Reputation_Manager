@@ -1,8 +1,12 @@
+import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { Steps } from '@/components/Steps';
 import { Mark } from '@/components/Stars';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { SessionProvider } from '@/lib/session';
+
+/** The app is private: keep it out of search results. */
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default function OnboardingLayout({ children }: { children: ReactNode }) {
   return (
@@ -15,7 +19,7 @@ export default function OnboardingLayout({ children }: { children: ReactNode }) 
           </div>
           <ThemeToggle />
         </header>
-        <main className="mt-10">{children}</main>
+        <main id="main" className="mt-10">{children}</main>
       </div>
     </SessionProvider>
   );

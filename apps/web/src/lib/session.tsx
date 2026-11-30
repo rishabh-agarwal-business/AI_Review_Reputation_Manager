@@ -4,6 +4,7 @@ import type { MeResponse } from '@platform/shared';
 import { useRouter } from 'next/navigation';
 import { createContext, ReactNode, useContext, useEffect } from 'react';
 import useSWR from 'swr';
+import { StarLoader } from '@/components/ui';
 import { api, ApiError } from './api';
 
 interface SessionValue {
@@ -31,8 +32,12 @@ export function SessionProvider({ children, requireTenant = true }: { children: 
 
   if (!data || (requireTenant && !data.activeTenantId)) {
     return (
-      <div className="grid min-h-dvh place-items-center text-slate" role="status">
-        {error && !(error instanceof ApiError && error.status === 401) ? 'Could not load your account. Refresh to try again.' : 'Loading…'}
+      <div className="grid min-h-dvh place-items-center text-slate">
+        {error && !(error instanceof ApiError && error.status === 401) ? (
+          <p role="alert">Could not load your account. Refresh to try again.</p>
+        ) : (
+          <StarLoader label="Loading your account" size={28} />
+        )}
       </div>
     );
   }

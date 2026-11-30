@@ -27,29 +27,28 @@ function Star({ size, fill }: { size: number; fill: number }) {
   );
 }
 
-const REVIEW_BUBBLE =
-  'M14 3C7.4 3 2 7.7 2 13.5c0 3.2 1.6 6 4.1 8L5 26.5l5.6-3c1.1.3 2.2.4 3.4.4 6.6 0 12-4.7 12-10.4S20.6 3 14 3z';
-const REVIEW_STAR = 'M14 7.4l1.8 3.7 4.1.6-3 2.9.7 4.1-3.6-1.9-3.6 1.9.7-4.1-3-2.9 4.1-.6z';
-const REPLY_BUBBLE =
-  'M26 14.5c5.5 0 10 3.9 10 8.7 0 2.6-1.3 5-3.4 6.6l.9 4.2-4.6-2.5c-.9.2-1.9.3-2.9.3-5.5 0-10-3.9-10-8.6 0-.3 0-.6.1-.9 4.8-.4 8.6-3.5 9.6-7.7.1 0 .2-.1.3-.1z';
+const LOGO_STAR = 'M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z';
 
-/** Logo: the customer's review (saffron bubble with a star) and the business's reply (indigo bubble). */
+/**
+ * Logo: a saffron star on an indigo tile, with a rising arrow badge ("badhao" = make it grow).
+ * Solid fills only, so it stays crisp at favicon size and needs no ids (safe to render many times).
+ */
 export function LogoIcon({ size = 32, inverted = false }: { size?: number; inverted?: boolean }) {
-  const reply = inverted ? '#ffffff' : 'var(--color-brand)';
-  const lines = inverted ? '#1e1b4b' : '#ffffff';
   return (
-    <svg width={(size * 38) / 36} height={size} viewBox="0 0 38 36" aria-hidden="true">
-      <path d={REVIEW_BUBBLE} fill="var(--color-marigold)" />
-      <path d={REVIEW_STAR} fill="#1e1b4b" />
-      <path d={REPLY_BUBBLE} fill={reply} />
-      <path d="M21.5 23h9M21.5 26.5h6" stroke={lines} strokeWidth={1.8} strokeLinecap="round" />
+    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
+      <rect width="40" height="40" rx="11" fill="#4f46e5" />
+      <path d="M0 11C0 4.9 4.9 0 11 0h18c4 0 7.4 2.1 9.3 5.2C25 4 11 9 0 24z" fill="#6366f1" />
+      {inverted && <rect x="0.5" y="0.5" width="39" height="39" rx="10.5" fill="none" stroke="#ffffff" strokeOpacity="0.25" />}
+      <path d={LOGO_STAR} transform="translate(3.6 4.2) scale(1.18)" fill="#f59e0b" />
+      <circle cx="30.5" cy="30.5" r="7.5" fill="#ffffff" stroke="#4f46e5" strokeWidth="2.5" />
+      <path d="M27.4 33.6l6-6M29 27.4h4.4v4.4" fill="none" stroke="#4338ca" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
 export function Mark({ className = '', inverted = false }: { className?: string; inverted?: boolean }) {
   return (
-    <span className={`inline-flex items-center gap-2.5 ${inverted ? 'text-white' : 'text-ink'} ${className}`} aria-label="Rating Badhao">
+    <span role="img" className={`inline-flex items-center gap-2.5 ${inverted ? 'text-white' : 'text-ink'} ${className}`} aria-label="Rating Badhao">
       <LogoIcon inverted={inverted} />
       <span className="text-xl leading-none tracking-tight" aria-hidden="true">
         <span className="font-bold">Rating</span>

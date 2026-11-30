@@ -6,6 +6,7 @@ import useSWR from 'swr';
 import { Stars } from '@/components/Stars';
 import { fetcher } from '@/lib/api';
 import type { Business, Location } from '@/lib/types';
+import { PageLoader } from '@/components/ui';
 
 /** Printable counter card with the branch's QR code. Also shows the URL to write onto NFC tap cards. */
 export default function PrintCard({ params }: { params: Promise<{ id: string }> }) {
@@ -14,7 +15,7 @@ export default function PrintCard({ params }: { params: Promise<{ id: string }> 
   const { data: branches } = useSWR<Location[]>('/locations', fetcher);
   const { data: nfc } = useSWR<{ url: string }>(`/locations/${id}/qr?format=url&src=nfc`, fetcher);
   const branch = branches?.find((b) => b.id === id);
-  if (!biz || !branch) return <p className="text-slate">Loading…</p>;
+  if (!biz || !branch) return <PageLoader />;
 
   return (
     <div className="max-w-3xl">

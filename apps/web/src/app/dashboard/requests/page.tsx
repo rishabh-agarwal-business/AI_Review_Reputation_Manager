@@ -10,6 +10,7 @@ import { api, ApiError, fetcher, fieldErrors } from '@/lib/api';
 import { formatPhone, REQUEST_STATUS, timeAgo } from '@/lib/labels';
 import type { Location } from '@/lib/types';
 import { Select } from '@/components/Select';
+import { StarLoader } from '@/components/ui';
 
 interface RequestRow {
   id: string;
@@ -189,7 +190,7 @@ export default function RequestsPage() {
       </div>
 
       {!data ? (
-        <p className="mt-3 text-slate">Loading…</p>
+        <div className="mt-6"><StarLoader /></div>
       ) : data.items.length === 0 ? (
         <p className="mt-3 text-slate">No requests yet. Send your first one above, or share a staff link with your front desk.</p>
       ) : (

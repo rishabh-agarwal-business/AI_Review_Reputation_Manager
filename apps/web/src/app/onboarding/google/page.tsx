@@ -8,6 +8,7 @@ import { FormError } from '@/components/Field';
 import { api, ApiError, fetcher } from '@/lib/api';
 import type { GoogleLocation, Location } from '@/lib/types';
 import { Select } from '@/components/Select';
+import { StarLoader } from '@/components/ui';
 
 interface GoogleStatus {
   configured: boolean;
@@ -51,7 +52,7 @@ function GoogleStep() {
       <div className="mt-8 space-y-5">
         <FormError message={error} />
         {!status ? (
-          <p className="text-slate">Checking connection…</p>
+          <StarLoader label="Checking your Google connection" />
         ) : status.connected ? (
           <>
             <p className="rounded-[var(--radius-field)] bg-leaf-soft px-3 py-2 text-leaf">
@@ -63,18 +64,45 @@ function GoogleStep() {
           <div className="panel p-4 sm:p-5">
             {status.configured ? (
               <>
-                <p>Sign in with the Google account that manages your listing on Google Maps.</p>
-                <button className="btn-primary mt-4" onClick={connect} disabled={connecting}>
+                <ol className="space-y-3">
+                  {[
+                    ['Use the right Google account', 'Sign in with the Gmail that owns or manages your listing on Google Maps.'],
+                    ['Allow access', 'On Google’s screen, tick “See, edit, create and delete your Google business listings”.'],
+                    ['Pick your branches', 'Back here, choose which Google listing belongs to each branch.'],
+                  ].map(([t, d], i) => (
+                    <li key={t} className="flex gap-3">
+                      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-soft text-sm font-bold text-brand-ink" aria-hidden="true">
+                        {i + 1}
+                      </span>
+                      <span>
+                        <span className="font-semibold">{t}.</span> <span className="text-slate">{d}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+                <button className="btn-primary mt-5" onClick={connect} disabled={connecting}>
                   {connecting ? 'Opening Google…' : 'Connect Google profile'}
                 </button>
               </>
             ) : (
               <p className="text-slate">
-                Google connection is not switched on for this server yet. You can skip this step and paste your review link
-                for each branch on the next step.
+                Automatic Google connection isn’t switched on yet. You can still start today: on the next step, paste each branch’s
+                Google review link (on Google, open your business profile and tap “Ask for reviews” to copy it).
               </p>
             )}
             {status.lastError && <p className="mt-3 text-sm text-chilli">Last error: {status.lastError}</p>}
+            <p className="mt-4 border-t border-line pt-3 text-sm text-slate">
+              Not on Google Maps yet?{' '}
+              <a
+                href="https://business.google.com/create"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-brand-ink underline underline-offset-4"
+              >
+                Create your free Business Profile
+              </a>{' '}
+              first. Google sends a verification code; once verified, come back and connect.
+            </p>
           </div>
         )}
         <div className="flex gap-3">
@@ -98,7 +126,7 @@ function LinkLocations({ branches, onLinked }: { branches: Location[]; onLinked:
   const [linkError, setLinkError] = useState<string | null>(null);
 
   if (error) return <FormError message={error instanceof ApiError ? error.message : 'Could not load your Google locations.'} />;
-  if (!data) return <p className="text-slate">Loading your Google locations…</p>;
+  if (!data) return <StarLoader label="Loading your Google locations" />;
   if (!data.length) return <p className="text-slate">This Google account doesn’t manage any business locations.</p>;
 
   async function link(g: GoogleLocation, locationId: string) {

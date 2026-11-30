@@ -2,32 +2,19 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { GoogleButton } from '@/components/GoogleButton';
 import { LEGAL_LINKS } from '@/components/LegalLayout';
+import { BusinessMarquee } from '@/components/landing/BusinessMarquee';
 import { HeroTimeline } from '@/components/landing/HeroTimeline';
+import { HowItWorks } from '@/components/landing/HowItWorks';
 import { LandingNav } from '@/components/landing/LandingNav';
 import { LanguageDemo } from '@/components/landing/LanguageDemo';
 import { PricingTable } from '@/components/landing/PricingTable';
 import { Mark, Stars } from '@/components/Stars';
+import { COMPANY } from '@/lib/company';
 
 export const metadata: Metadata = {
   title: { absolute: 'Rating Badhao: more Google reviews, every one answered' },
+  alternates: { canonical: '/' },
 };
-
-const BUSINESSES = ['Dental clinics', 'Salons', 'Restaurants', 'Gyms', 'Coaching centres', 'Pharmacies', 'Car service'];
-
-const STEPS = [
-  {
-    title: 'Send a request after the visit',
-    body: 'Type the customer’s number, or let your front desk do it from their phone. They get a WhatsApp message, with SMS as a fallback.',
-  },
-  {
-    title: 'Customers rate you in one tap',
-    body: 'Happy customers go straight to your Google review page. Unhappy ones can tell you privately first, and anyone can still post on Google.',
-  },
-  {
-    title: 'Every review gets a reply',
-    body: 'New Google reviews show up in one inbox with a reply already drafted in your tone, in English, Hindi or Hinglish.',
-  },
-];
 
 const MORE = [
   ['QR and NFC stands', 'Print a counter card for each branch. Customers scan or tap and land on your rating page.'],
@@ -70,11 +57,46 @@ function AlertMock() {
   );
 }
 
+/** Structured data: helps Google show the product, its prices and these answers in results. */
+const JSON_LD = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': `${COMPANY.website}/#org`,
+      name: COMPANY.brand,
+      url: COMPANY.website,
+      logo: `${COMPANY.website}/icon.svg`,
+      email: COMPANY.supportEmail,
+      address: { '@type': 'PostalAddress', addressLocality: 'Rudrapur', addressRegion: 'Uttarakhand', addressCountry: 'IN' },
+    },
+    {
+      '@type': 'SoftwareApplication',
+      name: COMPANY.brand,
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web, Android, iOS',
+      url: COMPANY.website,
+      publisher: { '@id': `${COMPANY.website}/#org` },
+      description: 'WhatsApp review requests, AI replies to Google reviews in English, Hindi or Hinglish, and instant bad-review alerts for local businesses.',
+      offers: [
+        { '@type': 'Offer', name: 'Starter', price: '799', priceCurrency: 'INR' },
+        { '@type': 'Offer', name: 'Growth', price: '1499', priceCurrency: 'INR' },
+        { '@type': 'Offer', name: 'Multi-branch', price: '1999', priceCurrency: 'INR' },
+      ],
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+    },
+  ],
+};
+
 export default function Home() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, '\\u003c') }} />
       <LandingNav />
-      <main>
+      <main id="main">
         {/* Hero */}
         <section className="relative overflow-hidden bg-night pt-28 pb-20 text-white sm:pt-32 lg:pb-28">
           <div className="hero-glow pointer-events-none absolute inset-0" aria-hidden="true" />
@@ -85,7 +107,7 @@ export default function Home() {
           >
             <path fill="currentColor" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" />
           </svg>
-          <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-4 sm:px-6 lg:grid-cols-[1.1fr_1fr]">
+          <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-4 sm:px-6 lg:px-8 lg:grid-cols-[1.1fr_1fr]">
             <div>
               <Stars value={5} size={28} label="Five stars" />
               <h1 className="mt-6 max-w-[14ch] text-[clamp(2.6rem,6.2vw,4.75rem)] leading-[1.02] font-bold tracking-[-0.025em]">
@@ -109,36 +131,13 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="border-b border-line bg-card" aria-label="Who it is for">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-4 sm:px-6 py-6 text-slate">
-            <span className="font-semibold text-ink">Made for local businesses in India:</span>
-            {BUSINESSES.map((b) => (
-              <span key={b}>{b}</span>
-            ))}
-          </div>
-        </section>
+        <BusinessMarquee />
 
-        {/* How it works: a real sequence, so it is numbered */}
-        <section id="how" className="scroll-mt-20 py-20 sm:py-28">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <h2 className="max-w-[22ch] text-[clamp(2rem,4vw,3rem)] tracking-[-0.02em]">From the front desk to a 5★ reply, in three steps</h2>
-            <ol className="mt-14 grid gap-10 md:grid-cols-3 md:gap-8">
-              {STEPS.map((s, i) => (
-                <li key={s.title} className="border-t-2 border-brand pt-6">
-                  <span className="text-5xl font-bold text-marigold tabular-nums" aria-hidden="true">
-                    {i + 1}
-                  </span>
-                  <h3 className="mt-3 text-xl">{s.title}</h3>
-                  <p className="mt-2 text-slate">{s.body}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
+        <HowItWorks />
 
         {/* Features */}
         <section id="features" className="scroll-mt-20 border-y border-line bg-card py-20 sm:py-28">
-          <div className="mx-auto grid max-w-6xl gap-16 px-4 sm:px-6">
+          <div className="mx-auto grid max-w-7xl gap-16 px-4 sm:px-6 lg:px-8">
             <div className="grid items-center gap-10 lg:grid-cols-2">
               <div>
                 <h2 className="text-[clamp(1.8rem,3.4vw,2.6rem)] tracking-[-0.02em]">Replies that sound like you, in the language your customer wrote in</h2>
@@ -176,7 +175,7 @@ export default function Home() {
 
         {/* Pricing */}
         <section id="pricing" className="scroll-mt-20 py-20 sm:py-28">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <h2 className="text-[clamp(2rem,4vw,3rem)] tracking-[-0.02em]">Simple monthly pricing</h2>
             <p className="mt-3 max-w-[56ch] text-lg text-slate">Prices are before 18% GST. Change or cancel your plan any time.</p>
             <PricingTable />
@@ -185,7 +184,7 @@ export default function Home() {
 
         {/* FAQ */}
         <section id="faq" className="scroll-mt-20 border-t border-line bg-card py-20 sm:py-28">
-          <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_2fr]">
+          <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:px-8 lg:grid-cols-[1fr_2fr]">
             <h2 className="text-[clamp(2rem,4vw,3rem)] tracking-[-0.02em]">Questions owners ask us</h2>
             <div className="divide-y divide-line border-y border-line">
               {FAQ.map(([q, a]) => (
@@ -207,7 +206,7 @@ export default function Home() {
 
         {/* Closing CTA */}
         <section className="bg-night py-20 text-white">
-          <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="mx-auto flex max-w-7xl flex-col items-start gap-8 px-4 sm:px-6 lg:px-8 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <h2 className="max-w-[20ch] text-[clamp(2rem,4vw,3rem)] tracking-[-0.02em]">Your next happy customer could be a review by tonight</h2>
               <p className="mt-3 text-white/70">14 days free. No card. Cancel any time.</p>
@@ -223,7 +222,7 @@ export default function Home() {
       </main>
 
       <footer className="border-t border-line bg-paper">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 sm:px-6 py-10 text-sm text-slate sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 sm:px-6 lg:px-8 py-10 text-sm text-slate sm:flex-row sm:items-center sm:justify-between">
           <Mark />
           <nav className="flex flex-wrap gap-x-6 gap-y-2" aria-label="Footer">
             <a href="#pricing" className="hover:text-ink">

@@ -55,18 +55,17 @@ export function GoogleButton({
 
   return (
     <div>
-      <a
-        href={disabled ? undefined : href}
-        aria-disabled={disabled || undefined}
-        onClick={(e) => {
-          if (disabled) return e.preventDefault();
-          setBusy(true);
-        }}
-        className={`btn-secondary ${className} gap-3 whitespace-nowrap ${disabled ? 'pointer-events-none opacity-60' : ''}`}
-      >
-        <GoogleLogo />
-        {busy ? 'Opening Google…' : label}
-      </a>
+      {disabled ? (
+        <button type="button" disabled className={`btn-secondary ${className} gap-3 whitespace-nowrap`}>
+          <GoogleLogo />
+          {label}
+        </button>
+      ) : (
+        <a href={href} onClick={() => setBusy(true)} className={`btn-secondary ${className} gap-3 whitespace-nowrap`}>
+          <GoogleLogo />
+          {busy ? 'Opening Google…' : label}
+        </a>
+      )}
       {disabled && <p className="hint text-center">Google sign-in isn’t configured on this server yet.</p>}
     </div>
   );
