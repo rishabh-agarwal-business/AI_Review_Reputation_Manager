@@ -34,6 +34,23 @@
     font-weight: 700;
     letter-spacing: -0.01em;
   }
+  /* Tailwind v4 resets buttons to the default cursor; clickable things should show a pointer. */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab'],
+  [role='radio'],
+  summary,
+  select:not(:disabled),
+  label:has(> input[type='checkbox']),
+  label:has(> input[type='file']),
+  input[type='checkbox']:not(:disabled) {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
   :focus-visible {
     outline: 2px solid var(--color-marigold);
     outline-offset: 2px;
