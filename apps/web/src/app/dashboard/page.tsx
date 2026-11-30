@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import useSWR from 'swr';
 import { Stars } from '@/components/Stars';
+import { ChartCard, FunnelBars, RatingTrend, StarBreakdown, TopicBars } from '@/components/DashboardCharts';
 import { WeeklyChart } from '@/components/WeeklyChart';
 import { fetcher } from '@/lib/api';
 import type { Business, Location } from '@/lib/types';
@@ -15,7 +16,9 @@ interface Overview {
   replyRate: number | null;
   requests: { period: number };
   funnel: { visits: number; rated: number; google: number; feedback: number; qr: number };
-  weekly: { week: string; requests: number; reviews: number }[];
+  weekly: { week: string; requests: number; reviews: number; avgRating: number | null }[];
+  distribution: { stars: number; count: number }[];
+  topics: { topic: string; total: number; negative: number }[];
   usage: { requests: { used: number; limit: number }; locations: { used: number; limit: number } };
   branches: { id: string; name: string; googleRating: number | null; reviews: number; requests: number }[] | null;
   staff: { id: string; name: string; requests: number; toGoogle: number }[] | null;
@@ -105,36 +108,51 @@ export default function DashboardHome() {
         </section>
       )}
 
-      <section className="panel mt-8 p-5" aria-labelledby="weekly-h">
-        <h2 id="weekly-h" className="text-xl">
+      {data && (
+        <div className="mt-8 grid gap-4 lg:grid-cols-2">
+          <ChartCard title="Rating over time" hint="Average stars of the reviews you got each week. Going up means customers are happier.">
+            <RatingTrend data={data.weekly} />
+          </ChartCard>
+          <ChartCard title="Star breakdown" hint={`How many new reviews got each rating in the last ${days} days.`}>
+            <StarBreakdown data={data.distribution} />
+          </ChartCard>
+        </div>
+      )}
+
+      <section className="panel mt-4 p-5" aria-labelledby="weekly-h">
+        <h2 id="weekly-h" className="text-lg">
           Requests sent vs reviews received
         </h2>
-        <p className="text-sm text-slate">Last 12 weeks</p>
+        <p className="text-sm text-slate">Each week: blue is how many customers you asked, amber is how many new Google reviews arrived. Amber should rise when blue does.</p>
         <div className="mt-4">{data ? <WeeklyChart data={data.weekly} /> : <p className="text-slate">Loading…</p>}</div>
       </section>
 
       {data && (
-        <section className="mt-8" aria-labelledby="funnel-h">
-          <h2 id="funnel-h" className="text-xl">
-            Review page, last {days} days
-          </h2>
-          <ol className="mt-3 grid gap-3 sm:grid-cols-4">
-            {[
-              ['Opened the page', data.funnel.visits, `${data.funnel.qr} from QR or NFC`],
-              ['Gave a rating', data.funnel.rated, ''],
-              ['Went to Google', data.funnel.google, ''],
-              ['Sent private feedback', data.funnel.feedback, ''],
-            ].map(([label, n, note], i) => (
-              <li key={String(label)} className="panel p-4">
-                <p className="text-sm text-slate">
-                  {i + 1}. {label}
-                </p>
-                <p className="text-2xl font-bold tabular-nums">{n}</p>
-                {note && <p className="text-sm text-slate">{note}</p>}
-              </li>
-            ))}
-          </ol>
-        </section>
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          <ChartCard
+            title="Review page funnel"
+            hint={`What customers did after opening your review page (last ${days} days). ${data.funnel.qr} came from the QR or NFC card.`}
+          >
+            <FunnelBars
+              steps={[
+                { label: 'Opened the page', value: data.funnel.visits },
+                { label: 'Gave a rating', value: data.funnel.rated },
+                { label: 'Went to Google', value: data.funnel.google },
+              ]}
+            />
+            {data.funnel.feedback > 0 && (
+              <p className="mt-4 text-sm text-slate">
+                {data.funnel.feedback} unhappy customer{data.funnel.feedback === 1 ? '' : 's'} sent private feedback instead.{' '}
+                <Link href="/dashboard/feedback" className="font-semibold text-ink underline underline-offset-4">
+                  Read feedback
+                </Link>
+              </p>
+            )}
+          </ChartCard>
+          <ChartCard title="What customers talk about" hint="Topics AI found in your reviews. Red shows how often a topic came up in a bad review.">
+            <TopicBars data={data.topics} />
+          </ChartCard>
+        </div>
       )}
 
       {data?.branches && data.branches.length > 1 && (

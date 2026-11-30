@@ -61,7 +61,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[232px_1fr] print:block">
-      <aside className="hidden print:!hidden border-r border-line bg-card md:flex md:flex-col md:px-4 md:py-6">
+      <aside className="hidden print:!hidden border-r border-line bg-card md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:overflow-y-auto md:px-4 md:py-6">
         <Mark className="px-2" />
         <p className="mt-6 truncate px-2 text-sm text-slate" title={tenant?.tenantName}>
           {tenant?.tenantName}

@@ -28,7 +28,7 @@ export class DashboardService {
         .from(reviews)
         .where(and(eq(reviews.tenantId, tenantId), gte(reviews.reviewedAt, start), lt(reviews.reviewedAt, end)));
 
-    const [[cur], [prev], [overall], [requests], [funnel], series, usage, branchesOk] = await Promise.all([
+    const [[cur], [prev], [overall], [requests], [funnel], series, usage, branchesOk, distribution, topics] = await Promise.all([
       reviewStats(from, now),
       reviewStats(prevFrom, from),
       this.db.select({ n: count(), avg: sql<string | null>`avg(${reviews.rating})` }).from(reviews).where(eq(reviews.tenantId, tenantId)),
@@ -49,6 +49,8 @@ export class DashboardService {
       this.weekly(tenantId),
       this.limits.usage(tenantId),
       this.limits.hasFeature(tenantId, 'branchComparison'),
+      this.distribution(tenantId, from),
+      this.topics(tenantId, from),
     ]);
 
     const linked = await this.db
@@ -71,6 +73,8 @@ export class DashboardService {
       requests: { period: requests?.n ?? 0 },
       funnel: funnel ?? { visits: 0, rated: 0, google: 0, feedback: 0, qr: 0 },
       weekly: series,
+      distribution,
+      topics,
       usage: { requests: usage.requests, locations: usage.locations },
       entitlements: usage.entitlements,
       branches: branchesOk ? await this.branches(tenantId, from) : null,
@@ -89,20 +93,45 @@ export class DashboardService {
         .where(and(eq(reviewRequests.tenantId, tenantId), gte(reviewRequests.createdAt, since)))
         .groupBy(sql`1`),
       this.db
-        .select({ week: week(reviews.reviewedAt), n: count() })
+        .select({ week: week(reviews.reviewedAt), n: count(), avg: sql<string>`avg(${reviews.rating})` })
         .from(reviews)
         .where(and(eq(reviews.tenantId, tenantId), gte(reviews.reviewedAt, since)))
         .groupBy(sql`1`),
     ]);
     const reqMap = new Map(req.map((r) => [r.week, r.n]));
     const revMap = new Map(rev.map((r) => [r.week, r.n]));
-    const out: { week: string; requests: number; reviews: number }[] = [];
+    const avgMap = new Map(rev.map((r) => [r.week, Number(Number(r.avg).toFixed(2))]));
+    const out: { week: string; requests: number; reviews: number; avgRating: number | null }[] = [];
     const monday = mondayIST(new Date());
     for (let i = WEEKS - 1; i >= 0; i--) {
       const key = new Date(monday.getTime() - i * 7 * 86_400_000).toISOString().slice(0, 10);
-      out.push({ week: key, requests: reqMap.get(key) ?? 0, reviews: revMap.get(key) ?? 0 });
+      out.push({ week: key, requests: reqMap.get(key) ?? 0, reviews: revMap.get(key) ?? 0, avgRating: avgMap.get(key) ?? null });
     }
     return out;
+  }
+
+  /** How many new reviews got each star rating, 5★ first. */
+  private async distribution(tenantId: string, from: Date) {
+    const rows = await this.db
+      .select({ rating: reviews.rating, n: count() })
+      .from(reviews)
+      .where(and(eq(reviews.tenantId, tenantId), gte(reviews.reviewedAt, from)))
+      .groupBy(reviews.rating);
+    const by = new Map(rows.map((r) => [r.rating, r.n]));
+    return [5, 4, 3, 2, 1].map((stars) => ({ stars, count: by.get(stars) ?? 0 }));
+  }
+
+  /** Topics the AI found in reviews, with how many mentions were negative. */
+  private async topics(tenantId: string, from: Date) {
+    const rows = await this.db.execute<{ topic: string; total: number; negative: number }>(sql`
+      select t.topic, count(*)::int as total,
+             count(*) filter (where ${reviews.sentiment} = 'negative')::int as negative
+      from ${reviews}, jsonb_array_elements_text(coalesce(${reviews.topics}, '[]'::jsonb)) as t(topic)
+      where ${reviews.tenantId} = ${tenantId} and ${reviews.reviewedAt} >= ${from}
+      group by t.topic
+      order by total desc
+      limit 6`);
+    return rows.rows;
   }
 
   private branches(tenantId: string, from: Date) {
