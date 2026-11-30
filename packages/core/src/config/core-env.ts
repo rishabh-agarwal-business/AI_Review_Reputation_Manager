@@ -1,0 +1,56 @@
+import { z } from 'zod';
+
+const bool = z
+  .enum(['true', 'false', '1', '0'])
+  .optional()
+  .transform((v) => v === 'true' || v === '1');
+
+/**
+ * Environment variables every product built on @platform/core needs.
+ * Products extend this schema with their own keys (see apps/api/src/config/env.ts).
+ * Optional integration keys stay optional so the app boots in development without them;
+ * each integration reports itself as "not configured" instead.
+ */
+export const coreEnvSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().default(4000),
+  APP_NAME: z.string().default('SaaS'),
+  /** Public URL of the web app, used for redirects and links in messages. */
+  WEB_URL: z.string().url().default('http://localhost:3000'),
+  /** Public URL where the API is reachable (OAuth callbacks, webhooks). */
+  API_URL: z.string().url().default('http://localhost:4000'),
+  DATABASE_URL: z.string().min(1),
+  DATABASE_SSL: bool,
+  DATABASE_POOL_MAX: z.coerce.number().int().positive().default(10),
+  REDIS_URL: z.string().default('redis://localhost:6379'),
+
+  JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
+  JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().positive().default(900),
+  REFRESH_TTL_DAYS: z.coerce.number().int().positive().default(30),
+  /** 32-byte key, base64 encoded, used for AES-256-GCM encryption of stored secrets (OAuth tokens). */
+  ENCRYPTION_KEY: z
+    .string()
+    .refine((v) => Buffer.from(v, 'base64').length === 32, 'ENCRYPTION_KEY must be 32 bytes, base64 encoded'),
+  COOKIE_DOMAIN: z.string().optional(),
+
+  STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
+  STORAGE_LOCAL_DIR: z.string().default('./uploads'),
+  AWS_REGION: z.string().default('ap-south-1'),
+  S3_BUCKET: z.string().optional(),
+  /** Public base URL for stored objects (CloudFront distribution in front of the bucket). */
+  S3_PUBLIC_URL: z.string().url().optional(),
+});
+
+export type CoreEnv = z.infer<typeof coreEnvSchema>;
+
+/** Builds a validate() function for @nestjs/config from any zod schema. */
+export function zodEnvValidator<T extends z.ZodTypeAny>(schema: T) {
+  return (raw: Record<string, unknown>): z.infer<T> => {
+    const parsed = schema.safeParse(raw);
+    if (!parsed.success) {
+      const issues = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n');
+      throw new Error(`Invalid environment configuration:\n${issues}`);
+    }
+    return parsed.data;
+  };
+}

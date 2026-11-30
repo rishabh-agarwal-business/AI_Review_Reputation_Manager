@@ -1,0 +1,176 @@
+'use client';
+
+import { BUSINESS_CATEGORIES } from '@platform/shared';
+import Link from 'next/link';
+import { ChangeEvent, FormEvent, useState } from 'react';
+import useSWR from 'swr';
+import { Field, FormError } from '@/components/Field';
+import { api, ApiError, fetcher, fieldErrors } from '@/lib/api';
+import { CATEGORY_LABELS } from '@/lib/labels';
+import type { Business } from '@/lib/types';
+
+const TONES = { warm: 'Warm', friendly: 'Friendly', professional: 'Professional', formal: 'Formal' };
+const LANGUAGES = { en: 'English', hi: 'Hindi', hinglish: 'Hinglish' };
+
+export default function SettingsPage() {
+  const { data: biz, mutate } = useSWR<Business>('/business', fetcher);
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  if (!biz) return <p className="text-slate">Loading…</p>;
+
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.currentTarget));
+    setFields({});
+    setError(null);
+    setSaved(false);
+    try {
+      await mutate(await api<Business>('/business', { method: 'PATCH', body: f }), { revalidate: false });
+      setSaved(true);
+    } catch (err) {
+      setFields(fieldErrors(err));
+      setError(err instanceof ApiError && !err.issues ? err.message : null);
+    }
+  }
+
+  async function uploadLogo(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const body = new FormData();
+    body.append('file', file);
+    setUploading(true);
+    setError(null);
+    try {
+      await api('/business/logo', { body });
+      await mutate();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Upload failed.');
+    } finally {
+      setUploading(false);
+      e.target.value = '';
+    }
+  }
+
+  async function disconnectGoogle() {
+    if (!window.confirm('Disconnect Google? Reviews will stop syncing until you connect again.')) return;
+    await api('/google/connection', { method: 'DELETE' });
+    await mutate();
+  }
+
+  return (
+    <div className="max-w-2xl space-y-10">
+      <h1 className="text-3xl">Settings</h1>
+      <FormError message={error} />
+
+      <section aria-labelledby="logo-h" className="flex items-center gap-4">
+        <div className="grid size-16 place-items-center overflow-hidden rounded-[var(--radius-panel)] border border-line bg-card">
+          {biz.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={biz.logoUrl} alt="Your logo" className="size-full object-contain" />
+          ) : (
+            <span className="text-2xl font-bold text-slate" aria-hidden="true">
+              {biz.name[0]}
+            </span>
+          )}
+        </div>
+        <div>
+          <h2 id="logo-h" className="text-xl">
+            Logo
+          </h2>
+          <label className="btn-secondary mt-1 cursor-pointer py-1.5 text-sm">
+            {uploading ? 'Uploading…' : biz.logoUrl ? 'Replace logo' : 'Upload logo'}
+            <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={uploadLogo} />
+          </label>
+          <p className="hint">PNG, JPG or WebP, under 2 MB.</p>
+        </div>
+      </section>
+
+      <form onSubmit={save} className="space-y-5" noValidate>
+        <h2 className="text-xl">Business details</h2>
+        <Field label="Business name" name="name" defaultValue={biz.name} error={fields.name} />
+        <div>
+          <label htmlFor="category" className="label">
+            Type of business
+          </label>
+          <select id="category" name="category" className="field" defaultValue={biz.category}>
+            {BUSINESS_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {CATEGORY_LABELS[c]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <Field label="City" name="city" defaultValue={biz.city} error={fields.city} />
+        <Field label="WhatsApp for alerts" name="ownerWhatsapp" type="tel" defaultValue={biz.ownerWhatsapp} error={fields.ownerWhatsapp} />
+        <Field label="GSTIN" name="gstin" defaultValue={biz.gstin ?? ''} error={fields.gstin} />
+
+        <h2 className="pt-4 text-xl">How replies sound</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="replyTone" className="label">
+              Tone
+            </label>
+            <select id="replyTone" name="replyTone" className="field" defaultValue={biz.replyTone}>
+              {Object.entries(TONES).map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="replyLanguage" className="label">
+              Default language
+            </label>
+            <select id="replyLanguage" name="replyLanguage" className="field" defaultValue={biz.replyLanguage}>
+              {Object.entries(LANGUAGES).map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <Field
+          label="Sign replies as"
+          name="replySignature"
+          defaultValue={biz.replySignature ?? ''}
+          placeholder={`Team ${biz.name}`}
+          error={fields.replySignature}
+        />
+        <div className="flex items-center gap-3">
+          <button className="btn-primary">Save changes</button>
+          {saved && (
+            <span className="text-leaf" role="status">
+              Changes saved
+            </span>
+          )}
+        </div>
+      </form>
+
+      <section aria-labelledby="google-h">
+        <h2 id="google-h" className="text-xl">
+          Google Business Profile
+        </h2>
+        {biz.google.connected ? (
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <p className="text-leaf">Connected as {biz.google.email ?? 'your Google account'}</p>
+            <Link href="/onboarding/google" className="btn-secondary py-1.5 text-sm">
+              Link locations
+            </Link>
+            <button className="btn-ghost text-sm hover:text-chilli" onClick={disconnectGoogle}>
+              Disconnect
+            </button>
+          </div>
+        ) : (
+          <Link href="/onboarding/google" className="btn-secondary mt-2">
+            Connect Google profile
+          </Link>
+        )}
+      </section>
+    </div>
+  );
+}

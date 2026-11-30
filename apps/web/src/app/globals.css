@@ -1,0 +1,79 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Mukta', ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #16213e;
+  --color-ink-soft: #2b3757;
+  --color-paper: #f6f7f9;
+  --color-card: #ffffff;
+  --color-line: #e2e5eb;
+  --color-slate: #5b6478;
+  --color-marigold: #e8a317;
+  --color-marigold-soft: #fdf3dc;
+  --color-leaf: #1e7a55;
+  --color-leaf-soft: #e3f2eb;
+  --color-chilli: #c23b2e;
+  --color-chilli-soft: #fbe7e4;
+
+  --radius-field: 0.5rem;
+  --radius-panel: 0.875rem;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-paper text-ink font-sans antialiased;
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+  h1, h2, h3 {
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-marigold);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility field {
+    @apply block w-full rounded-[var(--radius-field)] border border-line bg-card px-3 py-2.5 text-base text-ink placeholder:text-slate/70 focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10;
+  }
+
+@utility label {
+    @apply mb-1.5 block text-sm font-semibold text-ink;
+  }
+
+@utility hint {
+    @apply mt-1 text-sm text-slate;
+  }
+
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-field)] px-4 py-2.5 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+@utility btn-primary {
+    @apply btn bg-ink text-white hover:bg-ink-soft;
+  }
+
+@utility btn-secondary {
+    @apply btn border border-line bg-card text-ink hover:border-ink;
+  }
+
+@utility btn-ghost {
+    @apply btn px-2 text-slate hover:text-ink;
+  }
+
+@utility panel {
+    @apply rounded-[var(--radius-panel)] border border-line bg-card;
+  }

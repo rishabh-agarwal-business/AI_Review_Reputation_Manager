@@ -1,0 +1,30 @@
+{
+  "name": "ai-review-reputation-manager",
+  "private": true,
+  "version": "0.1.0",
+  "description": "AI Review & Reputation Manager — Product 1 of the SaaS roadmap, built on a reusable platform core",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "npm run build -w @platform/shared -w @platform/core && npm run build -w @rrm/api -w @rrm/web",
+    "build:packages": "npm run build -w @platform/shared -w @platform/core",
+    "dev": "npm run build:packages && concurrently -n core,api,web -c blue,green,magenta \"npm run dev -w @platform/core\" \"npm run dev -w @rrm/api\" \"npm run dev -w @rrm/web\"",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "db:generate": "npm run db:generate -w @rrm/api",
+    "db:migrate": "npm run db:migrate -w @rrm/api",
+    "db:seed": "npm run db:seed -w @rrm/api",
+    "infra:up": "docker compose -f infra/docker-compose.yml up -d",
+    "infra:down": "docker compose -f infra/docker-compose.yml down"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "typescript": "~5.9.3"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "name": "@platform/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Reusable SaaS platform core: auth, multi-tenancy, billing, WhatsApp/SMS, AI, jobs, storage, admin",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "jest"
+  },
+  "peerDependencies": {
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/config": "^4.0.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/jwt": "^11.0.0",
+    "drizzle-orm": "^0.44.7",
+    "pg": "^8.16.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.0",
+    "@nestjs/throttler": "^6.4.0"
+  },
+  "dependencies": {
+    "@platform/shared": "0.1.0",
+    "argon2": "^0.44.0",
+    "zod": "^3.25.76",
+    "@aws-sdk/client-s3": "^3.850.0"
+  },
+  "devDependencies": {
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/config": "^4.0.4",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/jwt": "^11.0.2",
+    "@nestjs/testing": "^11.1.0",
+    "@types/express": "^5.0.3",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.15.0",
+    "@types/pg": "^8.15.4",
+    "drizzle-orm": "^0.44.7",
+    "jest": "^30.0.0",
+    "pg": "^8.16.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "ts-jest": "^29.4.0",
+    "@nestjs/throttler": "^6.8.0",
+    "@types/cookie-parser": "^1.4.9"
+  },
+  "jest": {
+    "preset": "ts-jest",
+    "testEnvironment": "node",
+    "rootDir": "src",
+    "testRegex": ".*\\.spec\\.ts$"
+  }
+}
