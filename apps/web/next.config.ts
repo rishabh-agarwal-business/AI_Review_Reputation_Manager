@@ -13,11 +13,11 @@ const dev = process.env.NODE_ENV !== 'production';
  */
 const CSP = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''} https://checkout.razorpay.com`,
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''} https://checkout.razorpay.com https://static.cloudflareinsights.com`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' https://*.razorpay.com${dev ? ' ws: http://localhost:*' : ''}`,
+  `connect-src 'self' https://*.razorpay.com https://cloudflareinsights.com${dev ? ' ws: http://localhost:*' : ''}`,
   'frame-src https://api.razorpay.com https://checkout.razorpay.com',
   "frame-ancestors 'none'",
   "base-uri 'self'",
