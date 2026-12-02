@@ -1,4 +1,4 @@
-import { BadGatewayException, BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { BadGatewayException, BadRequestException, ConflictException, Injectable, Logger } from '@nestjs/common';
 import { Database, InjectDb } from '@platform/core';
 import type { LinkGoogleLocationInput } from '@platform/shared';
 import { and, eq, ne } from 'drizzle-orm';
@@ -8,6 +8,8 @@ import { GoogleAuthError } from './google-oauth.service';
 
 @Injectable()
 export class GoogleService {
+  private readonly logger = new Logger(GoogleService.name);
+
   constructor(
     @InjectDb() private readonly db: Database,
     private readonly gbp: GbpClient,
@@ -85,8 +87,12 @@ export class GoogleService {
     try {
       return await fn();
     } catch (err) {
-      if (err instanceof GoogleAuthError) throw new BadRequestException(err.message);
+      if (err instanceof GoogleAuthError) {
+        this.logger.warn(`Google auth failed: ${err.message}`);
+        throw new BadRequestException(err.message);
+      }
       if (err instanceof GbpApiError) {
+        this.logger.warn(`Business Profile API ${err.status}: ${err.message}`);
         if (err.status === 403 || err.status === 429) {
           throw new BadGatewayException(
             `Google refused the request (${err.message}). Business Profile API access may still be pending approval.`,
