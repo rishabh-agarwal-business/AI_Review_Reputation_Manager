@@ -5,16 +5,20 @@ import {
   AuthService,
   BILLING_OPTIONS,
   BillingOptions,
+  BillingService,
   Database,
   InjectDb,
   memberships,
   sessions,
   subscriptions,
   tenants,
+  uniqueSlug,
   users,
 } from '@platform/core';
+import * as argon2 from 'argon2';
+import { randomBytes } from 'node:crypto';
 import { and, eq, gt, isNull, sql, SQL } from 'drizzle-orm';
-import { businesses } from '../../db';
+import { businesses, locations } from '../../db';
 import { isoRows } from './rows';
 
 type Row = Record<string, unknown>;
@@ -22,6 +26,20 @@ const num = (v: unknown) => (v == null ? 0 : Number(v));
 
 export type BusinessFilter = 'all' | 'trial' | 'paying' | 'complimentary' | 'past_due' | 'lapsed' | 'suspended' | 'test';
 export type UserFilter = 'all' | 'admins' | 'blocked' | 'no_business';
+
+/** How long the "set your password" link for an account made by an admin stays valid. */
+const SETUP_LINK_DAYS = 7;
+
+export interface CreateBusinessByAdmin {
+  name: string;
+  category: string;
+  city: string;
+  address?: string;
+  googleReviewUrl?: string;
+  ownerWhatsapp: string;
+  gstin?: string;
+  owner?: { name: string; email: string };
+}
 
 const PLAN_STATE = sql.raw(`case
   when t.status = 'suspended' then 'suspended'
@@ -42,6 +60,7 @@ export class AdminManageService {
     private readonly auth: AuthService,
     private readonly config: ConfigService,
     @Inject(BILLING_OPTIONS) private readonly billing: BillingOptions,
+    private readonly billingService: BillingService,
   ) {}
 
   private async rows<T extends Row = Row>(q: SQL): Promise<T[]> {
@@ -267,13 +286,61 @@ export class AdminManageService {
     await this.admin.audit(actor, id, isTest ? 'business.mark_test' : 'business.unmark_test');
   }
 
-  async addMember(actor: string, id: string, input: { email: string; role: 'owner' | 'admin' | 'manager' }) {
-    const [u] = await this.db.select({ id: users.id }).from(users).where(eq(users.email, input.email.toLowerCase())).limit(1);
-    if (!u) throw new NotFoundException('No account with that email. Ask them to sign up first.');
-    const [exists] = await this.db.select({ id: memberships.id }).from(memberships).where(and(eq(memberships.tenantId, id), eq(memberships.userId, u.id))).limit(1);
+  /**
+   * Adds someone to a business. If they have no account yet and a name is given, one is made for them
+   * and a link to set their password comes back, to send them on WhatsApp.
+   */
+  async addMember(actor: string, id: string, input: { email: string; name?: string; role: 'owner' | 'admin' | 'manager' }) {
+    const person = await this.findOrCreatePerson(input.email, input.name);
+    const [exists] = await this.db.select({ id: memberships.id }).from(memberships).where(and(eq(memberships.tenantId, id), eq(memberships.userId, person.id))).limit(1);
     if (exists) await this.db.update(memberships).set({ role: input.role }).where(eq(memberships.id, exists.id));
-    else await this.db.insert(memberships).values({ tenantId: id, userId: u.id, role: input.role });
-    await this.admin.audit(actor, id, 'member.add', { email: input.email, role: input.role, userId: u.id });
+    else await this.db.insert(memberships).values({ tenantId: id, userId: person.id, role: input.role });
+    await this.admin.audit(actor, id, 'member.add', { email: input.email, role: input.role, userId: person.id, newAccount: person.created });
+    return { created: person.created, setupLink: person.setupLink };
+  }
+
+  /**
+   * Sets up a business for someone who can't do it themselves: the business, its first branch and a
+   * 14-day trial. The owner's login is optional; without it the business runs from the admin console
+   * and the owner still gets alerts on WhatsApp.
+   */
+  async createBusiness(actor: string, input: CreateBusinessByAdmin) {
+    const person = input.owner ? await this.findOrCreatePerson(input.owner.email, input.owner.name) : null;
+    const tenant = await this.db.transaction(async (tx) => {
+      const [t] = await tx.insert(tenants).values({ name: input.name, slug: uniqueSlug(input.name) }).returning();
+      await tx.insert(businesses).values({
+        tenantId: t!.id,
+        category: input.category,
+        city: input.city,
+        ownerWhatsapp: input.ownerWhatsapp,
+        gstin: input.gstin,
+      });
+      await tx.insert(locations).values({
+        tenantId: t!.id,
+        name: input.name,
+        address: input.address || input.city,
+        googleReviewUrl: input.googleReviewUrl,
+        slug: uniqueSlug(input.name),
+      });
+      if (person) await tx.insert(memberships).values({ tenantId: t!.id, userId: person.id, role: 'owner' });
+      await this.billingService.startTrial(t!.id, tx);
+      return t!;
+    });
+    await this.admin.audit(actor, tenant.id, 'business.create', { name: input.name, ownerEmail: input.owner?.email ?? null, newAccount: !!person?.created });
+    return { id: tenant.id, ownerCreated: !!person?.created, setupLink: person?.setupLink ?? null };
+  }
+
+  /** An existing account by email, or a new one with an unguessable password and a link to choose their own. */
+  private async findOrCreatePerson(email: string, name?: string) {
+    const lower = email.trim().toLowerCase();
+    const [u] = await this.db.select({ id: users.id }).from(users).where(eq(users.email, lower)).limit(1);
+    if (u) return { id: u.id, created: false, setupLink: null as string | null };
+    if (!name?.trim()) throw new NotFoundException('No account with that email. Add their name and one will be made for them.');
+    const passwordHash = await argon2.hash(randomBytes(24).toString('base64url'), { type: argon2.argon2id });
+    const [created] = await this.db.insert(users).values({ name: name.trim(), email: lower, passwordHash }).returning();
+    const token = this.auth.passwordResetToken(created!, SETUP_LINK_DAYS * 86_400);
+    const setupLink = `${this.config.get('WEB_URL')}/reset-password?welcome=1&token=${encodeURIComponent(token)}`;
+    return { id: created!.id, created: true, setupLink };
   }
 
   async removeMember(actor: string, id: string, userId: string) {

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import useSWR from 'swr';
 import { AdminHeader } from '@/components/admin/AdminShell';
+import { CreateBusinessDialog } from '@/components/admin/CreateBusinessDialog';
 import { ago, date, n, STATE_LABEL } from '@/components/admin/format';
 import { Chip } from '@/components/Chip';
 import { Pager } from '@/components/Pager';
@@ -47,12 +48,18 @@ export default function AdminBusinesses() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [page, setPage] = useState(1);
+  const [adding, setAdding] = useState(false);
   const q = new URLSearchParams({ filter, page: String(page), pageSize: '25', ...(search.trim() ? { search: search.trim() } : {}) });
   const { data } = useSWR<{ items: Row[]; total: number; pageSize: number }>(`/admin/businesses?${q}`, fetcher, { keepPreviousData: true });
 
   return (
     <div className="space-y-5">
-      <AdminHeader title="Businesses" sub={data ? `${n(data.total)} ${filter === 'all' ? 'in total' : 'match'}` : ' '} />
+      <AdminHeader title="Businesses" sub={data ? `${n(data.total)} ${filter === 'all' ? 'in total' : 'match'}` : ' '}>
+        <button className="btn-primary" onClick={() => setAdding(true)}>
+          Add business
+        </button>
+      </AdminHeader>
+      <CreateBusinessDialog open={adding} onClose={() => setAdding(false)} />
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <input
           className="field lg:max-w-sm"

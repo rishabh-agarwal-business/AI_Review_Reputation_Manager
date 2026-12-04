@@ -8,7 +8,9 @@ import { api, ApiError, fieldErrors } from '@/lib/api';
 
 function ResetForm() {
   const router = useRouter();
-  const token = useSearchParams().get('token') ?? '';
+  const params = useSearchParams();
+  const token = params.get('token') ?? '';
+  const welcome = params.get('welcome') === '1';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -48,8 +50,8 @@ function ResetForm() {
 
   return (
     <>
-      <h1 className="text-[1.75rem] leading-tight">Choose a new password</h1>
-      <p className="mt-1 text-slate">You&rsquo;ll be signed in, and signed out everywhere else.</p>
+      <h1 className="text-[1.75rem] leading-tight">{welcome ? 'Welcome to Rating Badhao' : 'Choose a new password'}</h1>
+      <p className="mt-1 text-slate">{welcome ? 'Your account is ready. Choose a password to sign in.' : <>You&rsquo;ll be signed in, and signed out everywhere else.</>}</p>
       <form className="mt-6 space-y-4" onSubmit={onSubmit} noValidate>
         <FormError message={error} />
         <Field label="New password" name="password" type="password" autoComplete="new-password" required hint="At least 8 characters" error={fields.password} />

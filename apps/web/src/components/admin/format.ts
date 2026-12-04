@@ -53,6 +53,7 @@ export const ACTION_LABEL: Record<string, string> = {
   'business.delete': 'Deleted business',
   'business.mark_test': 'Marked as test business',
   'business.unmark_test': 'Unmarked test business',
+  'business.create': 'Created business',
   'member.add': 'Added team member',
   'member.remove': 'Removed team member',
   'user.update': 'Edited person',

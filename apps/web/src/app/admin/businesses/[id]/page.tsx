@@ -7,6 +7,7 @@ import useSWR from 'swr';
 import { AdminHeader, useToast } from '@/components/admin/AdminShell';
 import { Card, Kpi } from '@/components/admin/charts';
 import { ConfirmDialog, Modal } from '@/components/admin/Dialog';
+import { SetupLink } from '@/components/admin/SetupLink';
 import { ACTION_LABEL, ago, date, n, rupees, STATE_LABEL } from '@/components/admin/format';
 import { Chip } from '@/components/Chip';
 import { Select } from '@/components/Select';
@@ -348,7 +349,22 @@ export default function AdminBusiness() {
         }
         onClose={() => setDialog(null)}
       />
-      <MemberDialog open={dialog === 'member'} onClose={() => setDialog(null)} onAdd={(body) => run(() => api(`/admin/businesses/${b.id}/members`, { body }), 'Team member added')} />
+      <MemberDialog
+        open={dialog === 'member'}
+        whatsapp={b.profile.ownerWhatsapp}
+        onClose={() => setDialog(null)}
+        onAdd={async (body) => {
+          try {
+            const r = await api<{ created: boolean; setupLink: string | null }>(`/admin/businesses/${b.id}/members`, { body });
+            toast(r.created ? 'Account made and added' : 'Team member added');
+            await mutate();
+            return r.setupLink;
+          } catch (err) {
+            toast(err instanceof ApiError ? err.message : 'That didn’t work', 'bad');
+            return null;
+          }
+        }}
+      />
     </div>
   );
 }
@@ -485,49 +501,84 @@ function PlanDialog({ open, branches, onClose, onGive }: { open: boolean; branch
   );
 }
 
-function MemberDialog({ open, onClose, onAdd }: { open: boolean; onClose: () => void; onAdd: (b: Record<string, unknown>) => Promise<void> }) {
+function MemberDialog({
+  open,
+  whatsapp,
+  onClose,
+  onAdd,
+}: {
+  open: boolean;
+  whatsapp: string | null;
+  onClose: () => void;
+  onAdd: (b: Record<string, unknown>) => Promise<string | null>;
+}) {
   const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
   const [role, setRole] = useState('manager');
   const [busy, setBusy] = useState(false);
+  const [link, setLink] = useState<string | null>(null);
+  const close = () => {
+    setLink(null);
+    setEmail('');
+    setName('');
+    onClose();
+  };
   return (
-    <Modal open={open} title="Add a team member" onClose={onClose}>
-      <form
-        className="space-y-3"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          setBusy(true);
-          await onAdd({ email, role });
-          setBusy(false);
-        }}
-      >
-        <p className="text-slate">They need a Rating Badhao account already. If they are a member, their role is changed.</p>
-        <label className="block">
-          <span className="label">Email</span>
-          <input className="field mt-1" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-        </label>
-        <label className="block">
-          <span className="label">Role</span>
-          <Select
-            className="mt-1"
-            aria-label="Role"
-            value={role}
-            onChange={setRole}
-            options={[
-              { value: 'owner', label: 'Owner', hint: 'Everything, including billing' },
-              { value: 'admin', label: 'Admin', hint: 'Everything except billing' },
-              { value: 'manager', label: 'Manager', hint: 'Day-to-day: requests, reviews, feedback' },
-            ]}
-          />
-        </label>
-        <div className="flex justify-end gap-2 pt-2">
-          <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn-primary" disabled={busy}>
-            {busy ? 'Adding…' : 'Add member'}
-          </button>
+    <Modal open={open} title={link ? 'Account made' : 'Add a person'} onClose={close}>
+      {link ? (
+        <div className="space-y-4">
+          <SetupLink link={link} name={name} whatsapp={role === 'owner' ? whatsapp : null} />
+          <div className="flex justify-end">
+            <button type="button" className="btn-primary" onClick={close}>
+              Done
+            </button>
+          </div>
         </div>
-      </form>
+      ) : (
+        <form
+          className="space-y-3"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setBusy(true);
+            const setup = await onAdd({ email, role, ...(name.trim() ? { name: name.trim() } : {}) });
+            setBusy(false);
+            if (setup) setLink(setup);
+            else close();
+          }}
+        >
+          <p className="text-slate">If they don’t have an account yet, add their name and one is made for them, with a link to set their password. If they’re already a member, their role changes.</p>
+          <label className="block">
+            <span className="label">Email (their Gmail)</span>
+            <input className="field mt-1" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          </label>
+          <label className="block">
+            <span className="label">Name (for a new account)</span>
+            <input className="field mt-1" value={name} onChange={(e) => setName(e.target.value)} />
+          </label>
+          <label className="block">
+            <span className="label">Role</span>
+            <Select
+              className="mt-1"
+              aria-label="Role"
+              value={role}
+              onChange={setRole}
+              options={[
+                { value: 'owner', label: 'Owner', hint: 'Everything, including billing' },
+                { value: 'admin', label: 'Admin', hint: 'Everything except billing' },
+                { value: 'manager', label: 'Manager', hint: 'Day-to-day: requests, reviews, feedback' },
+              ]}
+            />
+          </label>
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" className="btn-secondary" onClick={close}>
+              Cancel
+            </button>
+            <button className="btn-primary" disabled={busy}>
+              {busy ? 'Adding…' : 'Add person'}
+            </button>
+          </div>
+        </form>
+      )}
     </Modal>
   );
 }

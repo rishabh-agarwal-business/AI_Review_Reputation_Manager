@@ -101,8 +101,8 @@ export class AuthService {
    * Signed, expiring reset token. It embeds a fingerprint of the current password hash, so it stops working
    * as soon as the password changes: single use without storing anything.
    */
-  passwordResetToken(user: { id: string; passwordHash: string }): string {
-    return this.crypto.sign({ p: 'pwreset', uid: user.id, fp: this.crypto.sha256(user.passwordHash).slice(0, 24) }, RESET_TTL_SECONDS);
+  passwordResetToken(user: { id: string; passwordHash: string }, ttlSeconds = RESET_TTL_SECONDS): string {
+    return this.crypto.sign({ p: 'pwreset', uid: user.id, fp: this.crypto.sha256(user.passwordHash).slice(0, 24) }, ttlSeconds);
   }
 
   /** Sets a new password from a reset token, signs out every other session, and signs this browser in. */

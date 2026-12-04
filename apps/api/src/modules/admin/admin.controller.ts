@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
 import { AuthUser, CurrentUser, PlatformAdminOnly, ZodPipe } from '@platform/core';
+import { BUSINESS_CATEGORIES } from '@platform/shared';
 import { z } from 'zod';
 import { AdminAnalyticsService } from './admin-analytics.service';
 import { AdminManageService } from './admin-manage.service';
@@ -32,7 +33,18 @@ const grantSchema = z.object({
   days: z.number().int().min(1).max(3650),
   note: z.string().max(300).optional(),
 });
-const memberSchema = z.object({ email: z.string().trim().email(), role: z.enum(['owner', 'admin', 'manager']) });
+const memberSchema = z.object({ email: z.string().trim().email(), name: z.string().trim().max(100).optional(), role: z.enum(['owner', 'admin', 'manager']) });
+const phone = z.string().trim().transform((v) => v.replace(/[\s-]/g, '')).pipe(z.string().regex(/^\+?\d{10,15}$/, 'Enter a phone number with country code'));
+const createBusinessSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  category: z.enum(BUSINESS_CATEGORIES),
+  city: z.string().trim().min(2).max(80),
+  address: z.string().trim().max(300).optional().or(z.literal('').transform(() => undefined)),
+  googleReviewUrl: z.string().trim().url('Paste the full link, starting with https://').optional().or(z.literal('').transform(() => undefined)),
+  ownerWhatsapp: phone,
+  gstin: z.string().trim().toUpperCase().regex(/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, 'Not a valid GSTIN').optional().or(z.literal('').transform(() => undefined)),
+  owner: z.object({ name: z.string().trim().min(1).max(100), email: z.string().trim().email() }).optional(),
+});
 const deleteBusinessSchema = z.object({ confirm: z.string().min(1) });
 const testSchema = z.object({ isTest: z.boolean() });
 const userPatch = z
@@ -122,7 +134,11 @@ export class ProductAdminController {
     return this.manage.setTest(u.userId, id, body.isTest);
   }
 
-  @HttpCode(204)
+  @Post('businesses')
+  createBusiness(@CurrentUser() u: AuthUser, @Body(new ZodPipe(createBusinessSchema)) body: z.infer<typeof createBusinessSchema>) {
+    return this.manage.createBusiness(u.userId, body);
+  }
+
   @Post('businesses/:id/members')
   addMember(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(memberSchema)) body: z.infer<typeof memberSchema>) {
     return this.manage.addMember(u.userId, id, body);
