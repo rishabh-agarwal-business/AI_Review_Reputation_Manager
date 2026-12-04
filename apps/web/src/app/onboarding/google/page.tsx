@@ -93,15 +93,10 @@ function GoogleStep() {
             {status.lastError && <p className="mt-3 text-sm text-chilli">Last error: {status.lastError}</p>}
             <p className="mt-4 border-t border-line pt-3 text-sm text-slate">
               Not on Google Maps yet?{' '}
-              <a
-                href="https://business.google.com/create"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-brand-ink underline underline-offset-4"
-              >
-                Create your free Business Profile
-              </a>{' '}
-              first. Google sends a verification code; once verified, come back and connect.
+              <Link href="/help/google-business-profile" target="_blank" className="font-semibold text-brand-ink underline underline-offset-4">
+                See how to create your free Business Profile
+              </Link>
+              , step by step. Once Google verifies it, come back and connect.
             </p>
           </div>
         )}

@@ -44,7 +44,10 @@ const createBusinessSchema = z.object({
   ownerWhatsapp: phone,
   gstin: z.string().trim().toUpperCase().regex(/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, 'Not a valid GSTIN').optional().or(z.literal('').transform(() => undefined)),
   owner: z.object({ name: z.string().trim().min(1).max(100), email: z.string().trim().email() }).optional(),
+  googlePlaceId: z.string().trim().max(300).optional().or(z.literal('').transform(() => undefined)),
+  verificationNote: z.string().trim().max(500).optional().or(z.literal('').transform(() => undefined)),
 });
+const placesQuery = z.object({ q: z.string().trim().min(3).max(150) });
 const deleteBusinessSchema = z.object({ confirm: z.string().min(1) });
 const testSchema = z.object({ isTest: z.boolean() });
 const userPatch = z
@@ -132,6 +135,11 @@ export class ProductAdminController {
   @Post('businesses/:id/test')
   setTest(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(testSchema)) body: z.infer<typeof testSchema>) {
     return this.manage.setTest(u.userId, id, body.isTest);
+  }
+
+  @Get('places')
+  searchPlaces(@Query(new ZodPipe(placesQuery)) q: z.infer<typeof placesQuery>) {
+    return this.manage.searchPlaces(q.q);
   }
 
   @Post('businesses')

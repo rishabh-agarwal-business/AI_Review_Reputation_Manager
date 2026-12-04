@@ -14,6 +14,7 @@ import { FunnelModule } from './modules/funnel/funnel.module';
 import { GoogleModule } from './modules/google/google.module';
 import { HealthController } from './modules/health/health.controller';
 import { LocationsModule } from './modules/locations/locations.module';
+import { PlacesModule } from './modules/places/places.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
 import { ReportsModule } from './modules/reports/reports.module';
@@ -38,6 +39,7 @@ import { StaffModule } from './modules/staff/staff.module';
     LocationsModule,
     StaffModule,
     GoogleModule,
+    PlacesModule,
     RequestsModule,
     FeedbackModule,
     FunnelModule,

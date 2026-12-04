@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { BillingService, Database, InjectDb, StorageService, TenancyService, uniqueSlug } from '@platform/core';
 import { PlanLimits } from '../../billing/plan-limits';
+import { PlacesClient } from '../places/places.client';
 import type { CreateBusinessInput, UpdateBusinessInput } from '@platform/shared';
 import { count, eq } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
@@ -17,20 +18,31 @@ export class BusinessService {
     private readonly storage: StorageService,
     private readonly billing: BillingService,
     private readonly limits: PlanLimits,
+    private readonly places: PlacesClient,
   ) {}
 
   /** Creates tenant + owner membership + business profile + first branch in one transaction. */
   async create(userId: string, input: CreateBusinessInput) {
+    // A listing picked from Google Maps fills in the address and the review link for the first branch.
+    const place = input.googlePlaceId ? await this.places.get(input.googlePlaceId) : null;
+    const { googlePlaceId: _ignored, ...profile } = input;
     return this.db.transaction(async (tx) => {
       const tenant = await this.tenancy.createTenant(input.name, userId, tx);
       await tx.insert(businesses).values({
         tenantId: tenant.id,
-        category: input.category,
-        city: input.city,
-        ownerWhatsapp: input.ownerWhatsapp,
-        gstin: input.gstin,
+        category: profile.category,
+        city: profile.city,
+        ownerWhatsapp: profile.ownerWhatsapp,
+        gstin: profile.gstin,
       });
-      await tx.insert(locations).values({ tenantId: tenant.id, name: input.name, address: input.city, slug: uniqueSlug(input.name) });
+      await tx.insert(locations).values({
+        tenantId: tenant.id,
+        name: input.name,
+        address: place?.address || input.city,
+        googlePlaceId: place?.placeId,
+        googleReviewUrl: place?.reviewUrl,
+        slug: uniqueSlug(input.name),
+      });
       await this.billing.startTrial(tenant.id, tx);
       return tenant;
     });

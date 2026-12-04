@@ -14,10 +14,12 @@ export const createBusinessSchema = z.object({
     .regex(/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, 'Invalid GSTIN')
     .optional()
     .or(z.literal('').transform(() => undefined)),
+  /** Picked from a Google Maps search during sign-up; the server looks it up again before using it. */
+  googlePlaceId: z.string().trim().max(300).optional().or(z.literal('').transform(() => undefined)),
 });
 export type CreateBusinessInput = z.infer<typeof createBusinessSchema>;
 
-export const updateBusinessSchema = createBusinessSchema.partial().extend({
+export const updateBusinessSchema = createBusinessSchema.omit({ googlePlaceId: true }).partial().extend({
   replyTone: z.enum(REPLY_TONES).optional(),
   replyLanguage: z.enum(REPLY_LANGUAGES).optional(),
   replySignature: z.string().trim().max(80).optional(),

@@ -20,6 +20,7 @@ import { randomBytes } from 'node:crypto';
 import { and, eq, gt, isNull, sql, SQL } from 'drizzle-orm';
 import { businesses, locations } from '../../db';
 import { isoRows } from './rows';
+import { PlacesClient } from '../places/places.client';
 
 type Row = Record<string, unknown>;
 const num = (v: unknown) => (v == null ? 0 : Number(v));
@@ -39,6 +40,10 @@ export interface CreateBusinessByAdmin {
   ownerWhatsapp: string;
   gstin?: string;
   owner?: { name: string; email: string };
+  /** The business as found on Google Maps: the main proof that it is real. */
+  googlePlaceId?: string;
+  /** How the admin checked it, when it isn't on Google Maps (e.g. "Visited the shop, saw the GST certificate"). */
+  verificationNote?: string;
 }
 
 const PLAN_STATE = sql.raw(`case
@@ -61,6 +66,7 @@ export class AdminManageService {
     private readonly config: ConfigService,
     @Inject(BILLING_OPTIONS) private readonly billing: BillingOptions,
     private readonly billingService: BillingService,
+    private readonly places: PlacesClient,
   ) {}
 
   private async rows<T extends Row = Row>(q: SQL): Promise<T[]> {
@@ -305,6 +311,19 @@ export class AdminManageService {
    * and the owner still gets alerts on WhatsApp.
    */
   async createBusiness(actor: string, input: CreateBusinessByAdmin) {
+    // Every business added for someone must be checked: found on Google Maps, or vouched for in a note.
+    let place: Awaited<ReturnType<PlacesClient['get']>> = null;
+    if (input.googlePlaceId) {
+      place = await this.places.get(input.googlePlaceId);
+      if (!place) throw new BadRequestException('Couldn’t confirm that Google Maps listing. Search again, or say how you checked the business.');
+      if (place.status === 'CLOSED_PERMANENTLY') throw new BadRequestException('Google Maps shows this business as permanently closed.');
+    } else if (!input.verificationNote || input.verificationNote.trim().length < 10) {
+      throw new BadRequestException('Pick the business on Google Maps, or say how you checked that it is real.');
+    }
+    const verification = place
+      ? { method: 'google_maps', placeId: place.placeId, mapsName: place.name, rating: place.rating, reviewCount: place.reviewCount, status: place.status }
+      : { method: 'manual', note: input.verificationNote!.trim() };
+
     const person = input.owner ? await this.findOrCreatePerson(input.owner.email, input.owner.name) : null;
     const tenant = await this.db.transaction(async (tx) => {
       const [t] = await tx.insert(tenants).values({ name: input.name, slug: uniqueSlug(input.name) }).returning();
@@ -318,16 +337,23 @@ export class AdminManageService {
       await tx.insert(locations).values({
         tenantId: t!.id,
         name: input.name,
-        address: input.address || input.city,
-        googleReviewUrl: input.googleReviewUrl,
+        address: input.address || place?.address || input.city,
+        googleReviewUrl: input.googleReviewUrl || place?.reviewUrl,
+        googlePlaceId: place?.placeId,
         slug: uniqueSlug(input.name),
       });
       if (person) await tx.insert(memberships).values({ tenantId: t!.id, userId: person.id, role: 'owner' });
       await this.billingService.startTrial(t!.id, tx);
       return t!;
     });
-    await this.admin.audit(actor, tenant.id, 'business.create', { name: input.name, ownerEmail: input.owner?.email ?? null, newAccount: !!person?.created });
+    await this.admin.audit(actor, tenant.id, 'business.create', { name: input.name, ownerEmail: input.owner?.email ?? null, newAccount: !!person?.created, verification });
     return { id: tenant.id, ownerCreated: !!person?.created, setupLink: person?.setupLink ?? null };
+  }
+
+  /** Google Maps search for the "Add business" check. */
+  async searchPlaces(q: string) {
+    if (!this.places.configured) return { configured: false, results: [] };
+    return { configured: true, results: await this.places.search(q) };
   }
 
   /** An existing account by email, or a new one with an unguessable password and a link to choose their own. */

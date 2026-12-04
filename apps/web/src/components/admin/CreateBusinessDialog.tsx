@@ -2,10 +2,11 @@
 
 import { BUSINESS_CATEGORIES } from '@platform/shared';
 import { useRouter } from 'next/navigation';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useRef, useState } from 'react';
 import { Modal } from '@/components/admin/Dialog';
 import { SetupLink } from '@/components/admin/SetupLink';
 import { Field } from '@/components/Field';
+import { PlaceFinder, type PlaceMatch } from '@/components/PlaceFinder';
 import { Select } from '@/components/Select';
 import { api, ApiError, fieldErrors } from '@/lib/api';
 import { CATEGORY_LABELS } from '@/lib/labels';
@@ -20,6 +21,9 @@ interface Created {
 export function CreateBusinessDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const router = useRouter();
   const [withLogin, setWithLogin] = useState(true);
+  const [place, setPlace] = useState<PlaceMatch | null>(null);
+  const [manual, setManual] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -27,6 +31,8 @@ export function CreateBusinessDialog({ open, onClose }: { open: boolean; onClose
 
   function close() {
     setDone(null);
+    setPlace(null);
+    setManual(false);
     setError(null);
     setFields({});
     onClose();
@@ -44,7 +50,13 @@ export function CreateBusinessDialog({ open, onClose }: { open: boolean; onClose
       googleReviewUrl: get('googleReviewUrl'),
       ownerWhatsapp: get('ownerWhatsapp'),
       gstin: get('gstin'),
+      googlePlaceId: place?.placeId,
+      verificationNote: place ? undefined : get('verificationNote'),
     };
+    if (!place && get('verificationNote').length < 10) {
+      setError('Pick the business on Google Maps, or say how you checked it is real.');
+      return;
+    }
     if (withLogin) body.owner = { name: get('ownerName'), email: get('ownerEmail') };
     setBusy(true);
     setError(null);
@@ -78,7 +90,7 @@ export function CreateBusinessDialog({ open, onClose }: { open: boolean; onClose
           </div>
         </div>
       ) : (
-        <form className="max-h-[70dvh] space-y-3 overflow-y-auto pr-1" onSubmit={onSubmit} noValidate>
+        <form ref={formRef} className="max-h-[70dvh] space-y-3 overflow-y-auto pr-1" onSubmit={onSubmit} noValidate>
           <p className="text-slate">For owners who need help getting started. You can change everything later with “Open as this business”.</p>
           {error && <p className="text-sm font-semibold text-chilli" role="alert">{error}</p>}
           <Field label="Business name" name="name" required placeholder="Sharma Dental Clinic" error={fields.name} />
@@ -87,9 +99,53 @@ export function CreateBusinessDialog({ open, onClose }: { open: boolean; onClose
             <Select name="category" aria-label="Type of business" defaultValue="clinic" options={BUSINESS_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] }))} />
           </div>
           <Field label="City" name="city" required placeholder="Rudrapur" error={fields.city} />
-          <Field label="Shop address (optional)" name="address" placeholder="Shop 4, Civil Lines" hint="Shown on their review page with a Directions button." error={fields.address} />
+
+          <fieldset className="rounded-[var(--radius-field)] border border-line p-3">
+            <legend className="px-1 text-sm font-semibold">Check it’s a real business</legend>
+            <p className="mb-2 text-sm text-slate">Find it on Google Maps. Its address and review link are filled in from there.</p>
+            <PlaceFinder
+              endpoint="/admin/places"
+              selected={place}
+              onSelect={(p) => {
+                setPlace(p);
+                if (p) setManual(false);
+              }}
+              onNotFound={() => setManual(true)}
+              suggest={() => {
+                const f = formRef.current ? new FormData(formRef.current) : null;
+                return [f?.get('name'), f?.get('city')].filter(Boolean).join(' ');
+              }}
+            />
+            {!place && (
+              <div className="mt-3">
+                {!manual && (
+                  <button type="button" className="text-sm font-semibold text-brand-ink underline underline-offset-4" onClick={() => setManual(true)}>
+                    Not on Google? Check it another way
+                  </button>
+                )}
+                {manual && (
+                  <label className="block">
+                    <span className="label">How did you check it?</span>
+                    <textarea
+                      name="verificationNote"
+                      className="field mt-1 min-h-20"
+                      maxLength={500}
+                      placeholder="Visited the shop on 4 Dec, saw the signboard and GST certificate 05ABCDE1234F1Z5."
+                    />
+                    <span className="hint">Saved in the audit log. Help them create a Google profile too; they’ll need it for reviews.</span>
+                  </label>
+                )}
+              </div>
+            )}
+          </fieldset>
+
+          {!place && (
+            <Field label="Shop address (optional)" name="address" placeholder="Shop 4, Civil Lines" hint="Shown on their review page with a Directions button." error={fields.address} />
+          )}
           <Field label="Owner’s WhatsApp number" name="ownerWhatsapp" type="tel" required placeholder="+91 98765 43210" hint="Bad-review alerts and the monthly report go here." error={fields.ownerWhatsapp} />
-          <Field label="Google review link (optional)" name="googleReviewUrl" type="url" placeholder="https://g.page/r/…/review" hint="From their Google profile: Ask for reviews → copy link." error={fields.googleReviewUrl} />
+          {!place && (
+            <Field label="Google review link (optional)" name="googleReviewUrl" type="url" placeholder="https://g.page/r/…/review" hint="From their Google profile: Ask for reviews → copy link." error={fields.googleReviewUrl} />
+          )}
           <Field label="GSTIN (optional)" name="gstin" error={fields.gstin} />
 
           <fieldset className="rounded-[var(--radius-field)] border border-line p-3">
