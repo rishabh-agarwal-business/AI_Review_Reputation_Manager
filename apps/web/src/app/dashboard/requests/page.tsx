@@ -12,6 +12,7 @@ import { formatPhone, REQUEST_STATUS, timeAgo } from '@/lib/labels';
 import type { Location } from '@/lib/types';
 import { Select } from '@/components/Select';
 import { StarLoader } from '@/components/ui';
+import { NoPhoneOptions } from '@/components/NoPhoneOptions';
 
 interface RequestRow {
   id: string;
@@ -164,6 +165,8 @@ export default function RequestsPage() {
           {notice?.kind === 'error' && <FormError message={notice.text} />}
         </div>
       </form>
+
+      {branches && branches.length > 0 && <NoPhoneOptions branches={branches} />}
 
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl">Sent</h2>

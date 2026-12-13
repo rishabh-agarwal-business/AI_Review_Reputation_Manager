@@ -9,6 +9,8 @@ import { Select } from '@/components/Select';
 import { Stars } from '@/components/Stars';
 import { api, fetcher } from '@/lib/api';
 import { timeAgo } from '@/lib/labels';
+import { GoogleListingManual } from '@/components/GoogleListingManual';
+import type { Location } from '@/lib/types';
 
 export interface ReviewSummary {
   total: number;
@@ -131,14 +133,7 @@ function Inbox() {
         )}
       </div>
 
-      {summary && linked.length === 0 && (
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-panel)] border border-marigold/40 bg-marigold-soft px-5 py-4">
-          <p className="max-w-prose">Connect your Google Business Profile and link a branch to see and reply to your Google reviews here.</p>
-          <a href="/onboarding/google" className="btn-primary py-2 text-sm">
-            Connect Google
-          </a>
-        </div>
-      )}
+      {summary && linked.length === 0 && <GoogleSetupBanner />}
       {syncError && (
         <p role="alert" className="mt-4 rounded-[var(--radius-field)] bg-chilli-soft px-4 py-3 text-chilli">
           Google sync problem: {syncError}
@@ -336,5 +331,44 @@ export default function ReviewsPage() {
     <Suspense>
       <Inbox />
     </Suspense>
+  );
+}
+
+/**
+ * Two ways in: connect the Google account that manages the listing (to read and reply here), or add
+ * the listing yourself so requests and the QR card lead to the right Google review page.
+ */
+function GoogleSetupBanner() {
+  const [manual, setManual] = useState(false);
+  const { data: branches, mutate } = useSWR<Location[]>(manual ? '/locations' : null, fetcher);
+  return (
+    <div className="mt-6 rounded-[var(--radius-panel)] border border-marigold/40 bg-marigold-soft px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="max-w-prose">
+          <p className="font-semibold">See and reply to your Google reviews here</p>
+          <p className="mt-1 text-sm text-slate">
+            Connect the Google account (Gmail) that manages your business on Google Maps. It works however you signed in to Rating
+            Badhao. Google asks you to allow access on its own page; we never ask for your Google password.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <a href="/onboarding/google" className="btn-primary py-2 text-sm">
+            Connect Google
+          </a>
+          <button type="button" className="btn-secondary py-2 text-sm" aria-expanded={manual} onClick={() => setManual((m) => !m)}>
+            Add listing without signing in
+          </button>
+        </div>
+      </div>
+      {manual && (
+        <div className="mt-4 border-t border-marigold/30 pt-4">
+          <p className="mb-3 text-sm text-slate">
+            Pick your business on Google Maps or paste your review link. Review requests and your QR card will open your Google review
+            page. To see the reviews themselves in this list, connect Google above.
+          </p>
+          {branches ? <GoogleListingManual branches={branches} onSaved={() => mutate()} /> : <p className="text-sm text-slate">Loading your branches…</p>}
+        </div>
+      )}
+    </div>
   );
 }
