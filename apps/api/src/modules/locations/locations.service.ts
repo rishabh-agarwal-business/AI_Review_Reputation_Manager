@@ -1,15 +1,17 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Database, InjectDb, uniqueSlug } from '@platform/core';
 import type { LocationInput } from '@platform/shared';
 import { and, asc, eq } from 'drizzle-orm';
 import { PlanLimits } from '../../billing/plan-limits';
 import { locations } from '../../db';
+import { PlacesClient } from '../places/places.client';
 
 @Injectable()
 export class LocationsService {
   constructor(
     @InjectDb() private readonly db: Database,
     private readonly limits: PlanLimits,
+    private readonly places: PlacesClient,
   ) {}
 
   list(tenantId: string) {
@@ -26,11 +28,29 @@ export class LocationsService {
     return row;
   }
 
+  /**
+   * A branch picked on Google Maps: confirm the listing with Google, then take its review link, map pin
+   * and address (anything typed in the same request wins).
+   */
+  private async withPlace<T extends Partial<LocationInput>>(input: T) {
+    const { googlePlaceId, ...rest } = input;
+    if (!googlePlaceId) return rest;
+    const place = await this.places.get(googlePlaceId);
+    if (!place) throw new BadRequestException('Couldn’t find that listing on Google Maps. Search again, or paste your review link.');
+    return {
+      ...rest,
+      googlePlaceId: place.placeId,
+      googleReviewUrl: rest.googleReviewUrl ?? place.reviewUrl,
+      address: rest.address || place.address,
+    };
+  }
+
   async create(tenantId: string, input: LocationInput) {
     await this.limits.assertCanAddLocation(tenantId);
+    const values = await this.withPlace(input);
     const [row] = await this.db
       .insert(locations)
-      .values({ tenantId, ...input, slug: uniqueSlug(input.name) })
+      .values({ tenantId, ...values, name: input.name, slug: uniqueSlug(input.name) })
       .returning();
     return row!;
   }
@@ -38,7 +58,7 @@ export class LocationsService {
   async update(tenantId: string, id: string, input: Partial<LocationInput>) {
     const [row] = await this.db
       .update(locations)
-      .set(input)
+      .set(await this.withPlace(input))
       .where(and(eq(locations.tenantId, tenantId), eq(locations.id, id)))
       .returning();
     if (!row) throw new NotFoundException('Branch not found');

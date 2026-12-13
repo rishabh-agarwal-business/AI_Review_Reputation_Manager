@@ -9,6 +9,7 @@ import { api, ApiError, fetcher } from '@/lib/api';
 import type { GoogleLocation, Location } from '@/lib/types';
 import { Select } from '@/components/Select';
 import { StarLoader } from '@/components/ui';
+import { GoogleListingManual } from '@/components/GoogleListingManual';
 
 interface GoogleStatus {
   configured: boolean;
@@ -85,10 +86,7 @@ function GoogleStep() {
                 </button>
               </>
             ) : (
-              <p className="text-slate">
-                Automatic Google connection isn’t switched on yet. You can still start today: on the next step, paste each branch’s
-                Google review link (on Google, open your business profile and tap “Ask for reviews” to copy it).
-              </p>
+              <p className="text-slate">Connecting a Google account isn’t switched on yet. Add your listing below instead; it works the same for review requests.</p>
             )}
             {status.lastError && <p className="mt-3 text-sm text-chilli">Last error: {status.lastError}</p>}
             <p className="mt-4 border-t border-line pt-3 text-sm text-slate">
@@ -99,6 +97,20 @@ function GoogleStep() {
               , step by step. Once Google verifies it, come back and connect.
             </p>
           </div>
+        )}
+        {!status?.connected && (
+          <section aria-labelledby="manual-h" className="panel p-4 sm:p-5">
+            <h2 id="manual-h" className="text-lg">
+              Or add your Google listing yourself
+            </h2>
+            <p className="mt-1 text-sm text-slate">
+              No Google sign-in needed. Customers get your real “write a review” page and a Directions button. You can connect your
+              Google account later to reply to reviews from here.
+            </p>
+            <div className="mt-4">
+              {branches ? <GoogleListingManual branches={branches} onSaved={() => reloadBranches()} /> : <StarLoader label="Loading your branches" />}
+            </div>
+          </section>
         )}
         <div className="flex gap-3">
           <button className="btn-primary" onClick={() => router.push('/onboarding/team')}>

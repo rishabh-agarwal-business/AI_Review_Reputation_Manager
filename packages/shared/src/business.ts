@@ -32,6 +32,8 @@ export const locationSchema = z.object({
   name: z.string().trim().min(2).max(120),
   address: z.string().trim().max(300).optional(),
   googleReviewUrl: z.string().url().optional(),
+  /** Picked from a Google Maps search; the server looks it up and fills the review link and address from it. */
+  googlePlaceId: z.string().trim().max(300).optional(),
 });
 export type LocationInput = z.infer<typeof locationSchema>;
 
