@@ -15,7 +15,8 @@ export type ReviewJob =
   | { name: 'alert'; reviewId: string }
   | { name: 'auto-reply'; reviewId: string };
 
-const MAX_PAGES_FIRST_SYNC = 20; // ~1000 most recent reviews
+/** The first sync imports a branch's whole review history: 50 per page, up to 10,000 reviews. */
+const MAX_PAGES_FIRST_SYNC = 200;
 /** Alerts and auto-replies only for reviews this recent, so connecting an old profile doesn't flood the owner. */
 const FRESH_MS = 3 * 86_400_000;
 
