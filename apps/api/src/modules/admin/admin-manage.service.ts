@@ -49,10 +49,10 @@ export interface CreateBusinessByAdmin {
 const PLAN_STATE = sql.raw(`case
   when t.status = 'suspended' then 'suspended'
   when s.tenant_id is null then 'none'
-  when s.status in ('active','past_due') and s.razorpay_subscription_id is null
+  when s.status in ('active','past_due') and s.gateway_subscription_id is null
        and (s.current_period_end is null or s.current_period_end > now()) then 'complimentary'
   when s.status = 'past_due' then 'past_due'
-  when s.status = 'active' and s.razorpay_subscription_id is not null then 'paying'
+  when s.status = 'active' and s.gateway_subscription_id is not null then 'paying'
   when s.status in ('trialing','pending') and s.trial_ends_at > now() then 'trial'
   else 'lapsed' end`);
 
@@ -129,7 +129,7 @@ export class AdminManageService {
       select t.*, b.category, b.city, b.owner_whatsapp, b.gstin, b.logo_url, b.reply_tone, b.reply_language, b.auto_reply_positive,
         b.onboarding_completed_at, ${PLAN_STATE} as state,
         s.plan, s.status as sub_status, s.interval, s.quantity, s.trial_ends_at, s.current_period_start, s.current_period_end,
-        s.cancel_at_period_end, s.razorpay_subscription_id,
+        s.cancel_at_period_end, s.gateway_subscription_id,
         g.google_email, g.status as google_status, g.last_error as google_error
       from tenants t left join businesses b on b.tenant_id = t.id left join subscriptions s on s.tenant_id = t.id
       left join google_connections g on g.tenant_id = t.id where t.id = ${id}`);
@@ -194,7 +194,7 @@ export class AdminManageService {
             currentPeriodStart: t.current_period_start,
             currentPeriodEnd: t.current_period_end,
             cancelAtPeriodEnd: !!t.cancel_at_period_end,
-            gatewaySubscriptionId: t.razorpay_subscription_id as string | null,
+            gatewaySubscriptionId: t.gateway_subscription_id as string | null,
           }
         : null,
       google: t.google_status ? { email: t.google_email as string | null, status: String(t.google_status), error: t.google_error as string | null } : null,

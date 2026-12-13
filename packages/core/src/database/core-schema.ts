@@ -156,8 +156,8 @@ export const subscriptions = pgTable('subscriptions', {
   currentPeriodStart: timestamp('current_period_start', { withTimezone: true }),
   currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }),
   cancelAtPeriodEnd: boolean('cancel_at_period_end').notNull().default(false),
-  /** The gateway's subscription id (Cashfree). The column keeps its original name from the Razorpay days. */
-  gatewaySubscriptionId: text('razorpay_subscription_id').unique(),
+  /** Cashfree's subscription id; null for the trial and for plans given free by platform staff. */
+  gatewaySubscriptionId: text('gateway_subscription_id').unique(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -184,8 +184,8 @@ export const invoices = pgTable(
       .notNull()
       .references(() => tenants.id, { onDelete: 'cascade' }),
     number: text('number').notNull().unique(),
-    /** The gateway's payment id; one invoice per payment. Column name kept from the Razorpay days. */
-    gatewayPaymentId: text('razorpay_payment_id').notNull().unique(),
+    /** Cashfree's payment id; one invoice per payment. */
+    gatewayPaymentId: text('gateway_payment_id').notNull().unique(),
     description: text('description').notNull(),
     periodStart: timestamp('period_start', { withTimezone: true }),
     periodEnd: timestamp('period_end', { withTimezone: true }),

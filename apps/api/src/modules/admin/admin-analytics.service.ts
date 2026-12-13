@@ -62,7 +62,7 @@ export class AdminAnalyticsService {
   private async mrr() {
     const subs = await this.rows<{ plan: string; interval: string; quantity: number }>(sql`
       select s.plan, s.interval, s.quantity from subscriptions s
-      where s.status in ('active', 'past_due') and s.razorpay_subscription_id is not null and ${real('s')}`);
+      where s.status in ('active', 'past_due') and s.gateway_subscription_id is not null and ${real('s')}`);
     const byPlan = new Map<string, { plan: string; name: string; subscribers: number; mrrPaise: number }>();
     let total = 0;
     for (const s of subs) {
@@ -155,10 +155,10 @@ export class AdminAnalyticsService {
       select
         (select count(*) from tenants where not is_test)::int as businesses,
         (select count(*) from tenants where not is_test and status = 'suspended')::int as suspended,
-        (select count(*) from subscriptions s where ${real('s')} and s.status in ('active','past_due') and s.razorpay_subscription_id is not null)::int as paying,
+        (select count(*) from subscriptions s where ${real('s')} and s.status in ('active','past_due') and s.gateway_subscription_id is not null)::int as paying,
         (select count(*) from subscriptions s where ${real('s')} and s.status = 'past_due')::int as past_due,
         (select count(*) from subscriptions s where ${real('s')} and s.status in ('trialing','pending') and s.trial_ends_at > now())::int as trialing,
-        (select count(*) from subscriptions s where ${real('s')} and s.status = 'active' and s.razorpay_subscription_id is null
+        (select count(*) from subscriptions s where ${real('s')} and s.status = 'active' and s.gateway_subscription_id is null
             and (s.current_period_end is null or s.current_period_end > now()))::int as complimentary,
         (select count(*) from subscriptions s where ${real('s')} and (s.status in ('cancelled','expired','halted')
             or (s.status in ('trialing','pending') and s.trial_ends_at <= now())))::int as lapsed,
@@ -193,7 +193,7 @@ export class AdminAnalyticsService {
       select case
           when s.tenant_id is null then 'No plan'
           when s.status in ('trialing','pending') and s.trial_ends_at > now() then 'Free trial'
-          when s.status in ('active','past_due') and s.razorpay_subscription_id is null then 'Free access'
+          when s.status in ('active','past_due') and s.gateway_subscription_id is null then 'Free access'
           when s.status in ('active','past_due') then initcap(s.plan)
           else 'Lapsed' end as bucket,
         count(*)::int as n
@@ -365,7 +365,7 @@ export class AdminAnalyticsService {
     const mrr = await this.mrr();
     const [items, [total], [sum]] = await Promise.all([
       this.rows(sql`select i.id, i.number, i.description, i.total, i.taxable, (i.cgst + i.sgst + i.igst) as gst, i.issued_at,
-          i.razorpay_payment_id, t.id as tenant_id, t.name as business
+          i.gateway_payment_id, t.id as tenant_id, t.name as business
         from invoices i join tenants t on t.id = i.tenant_id where not t.is_test
         order by i.issued_at desc limit ${q.pageSize} offset ${(q.page - 1) * q.pageSize}`),
       this.rows(sql`select count(*)::int as n from invoices i where ${real('i')}`),
@@ -386,7 +386,7 @@ export class AdminAnalyticsService {
           taxablePaise: num(r.taxable),
           gstPaise: num(r.gst),
           issuedAt: r.issued_at,
-          paymentId: String(r.razorpay_payment_id),
+          paymentId: String(r.gateway_payment_id),
           tenantId: String(r.tenant_id),
           business: String(r.business),
         })),
