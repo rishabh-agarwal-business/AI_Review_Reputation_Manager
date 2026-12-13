@@ -54,6 +54,12 @@ export default function BillingPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Checkout problems show right under the plan buttons, where the person just clicked.
+  const [checkoutError, setCheckoutErrorState] = useState<string | null>(null);
+  const setCheckoutError = (m: string | null) => {
+    setCheckoutErrorState(m);
+    if (m) requestAnimationFrame(() => document.getElementById('checkout-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  };
   const { data: business } = useSWR<{ ownerWhatsapp: string | null }>('/business', fetcher);
   const [phone, setPhone] = useState<string | null>(null);
 
@@ -80,15 +86,14 @@ export default function BillingPage() {
   const daysLeft = e.trialEndsAt ? Math.max(0, Math.ceil((new Date(e.trialEndsAt).getTime() - Date.now()) / 86_400_000)) : 0;
 
   async function choose(plan: Plan) {
-    setError(null);
+    setCheckoutError(null);
     setNotice(null);
     if (!data!.profile) {
-      setError('Add your billing details below first. They go on your GST invoice.');
-      document.getElementById('billing-details')?.scrollIntoView({ behavior: 'smooth' });
+      setCheckoutError('Add your billing details below first. They go on your GST invoice.');
       return;
     }
     if (!window.Cashfree) {
-      setError('The payment window didn’t load. Check your connection and try again.');
+      setCheckoutError('The payment window didn’t load. Check your connection and try again.');
       return;
     }
     setBusy(plan.key);
@@ -98,10 +103,10 @@ export default function BillingPage() {
       });
       // Cashfree takes over the page to approve UPI AutoPay, card or bank mandate, then returns here.
       const result = await window.Cashfree({ mode: r.mode }).subscriptionsCheckout({ subsSessionId: r.sessionId, redirectTarget: '_self' });
-      if (result?.error) setError(result.error.message ?? 'The payment window closed. No money was taken.');
+      if (result?.error) setCheckoutError(result.error.message ?? 'The payment window closed. No money was taken.');
     } catch (err) {
       const fe = fieldErrors(err);
-      setError(fe.phone ?? (err instanceof ApiError ? err.message : 'Could not start checkout.'));
+      setCheckoutError(fe.phone ?? (err instanceof ApiError ? err.message : 'Could not start checkout.'));
     } finally {
       setBusy(null);
     }
@@ -123,7 +128,7 @@ export default function BillingPage() {
 
   return (
     <div className="max-w-4xl space-y-10">
-      <Script src="https://sdk.cashfree.com/js/v3/cashfree.js" strategy="lazyOnload" />
+      <Script src="https://sdk.cashfree.com/js/v3/cashfree.js" strategy="afterInteractive" />
       <div>
         <h1 className="text-3xl">Billing</h1>
         <div className="panel mt-6 p-4 sm:p-5">
@@ -239,6 +244,9 @@ export default function BillingPage() {
                 </article>
               );
             })}
+          </div>
+          <div id="checkout-error" className="mt-4">
+            <FormError message={checkoutError} />
           </div>
           <p className="mt-3 text-sm text-slate">Pay by UPI AutoPay, card or bank mandate through Cashfree. Prices include GST at checkout. Cancel any time.</p>
         </section>
