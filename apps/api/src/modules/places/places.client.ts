@@ -74,7 +74,8 @@ export class PlacesClient {
     if (!res.ok) {
       const body = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
       this.logger.warn(`Places API ${res.status}: ${body.error?.message ?? 'no message'}`);
-      throw new BadGatewayException('Couldn’t search Google Maps right now. Try again in a minute.');
+      // Pass Google's own reason on (e.g. "API key not valid", "Places API (New) has not been used in project…").
+      throw new BadGatewayException(`Google Maps search failed: ${body.error?.message ?? `Google answered ${res.status}`}`);
     }
     return (await res.json()) as T;
   }

@@ -79,7 +79,13 @@ export function PlaceFinder({
     }
   }
 
-  if (unavailable) return <p className="text-sm text-slate">Google Maps search isn’t switched on yet.</p>;
+  if (unavailable)
+    return (
+      <p className="text-sm text-slate">
+        Google Maps search isn’t available yet: the server has no Google Places API key set up. Paste your review link instead, or ask
+        support to switch search on.
+      </p>
+    );
 
   if (selected) {
     return (

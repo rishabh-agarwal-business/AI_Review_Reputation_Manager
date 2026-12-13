@@ -88,7 +88,7 @@ function BranchListing({ branch, city, onSaved, showName }: { branch: Location; 
           endpoint="/places/search"
           selected={null}
           onSelect={(p: PlaceMatch | null) => p && save({ googlePlaceId: p.placeId })}
-          onNotFound={() => setMode('paste')}
+          onNotFound={() => undefined}
           suggest={() => [branch.name, city].filter(Boolean).join(' ')}
         />
       ) : (
