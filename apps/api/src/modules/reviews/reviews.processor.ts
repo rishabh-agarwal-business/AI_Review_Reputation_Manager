@@ -6,6 +6,7 @@ import type { Job, Queue } from 'bullmq';
 import { eq } from 'drizzle-orm';
 import { businesses, reviews } from '../../db';
 import { PlanLimits } from '../../billing/plan-limits';
+import { scheduleOrWarn } from '../../common/schedule';
 import { AlertsService } from '../alerts/alerts.service';
 import { ReviewLabeler } from './reply-writer';
 import { REVIEWS_QUEUE, ReviewJob, ReviewSyncService } from './review-sync.service';
@@ -31,7 +32,10 @@ export class ReviewsProcessor extends WorkerHost implements OnApplicationBootstr
   /** Periodic sync of all Google-linked branches. Idempotent across restarts and multiple workers. */
   async onApplicationBootstrap() {
     const minutes = this.config.get<number>('REVIEW_SYNC_MINUTES') ?? 10;
-    await this.queue.upsertJobScheduler('sync-all', { every: minutes * 60_000 }, { name: 'sync-all', data: { name: 'sync-all' } });
+    // Don't hold up startup if Redis is down: the API should still answer, and say what's wrong.
+    await scheduleOrWarn(this.logger, 'review sync', () =>
+      this.queue.upsertJobScheduler('sync-all', { every: minutes * 60_000 }, { name: 'sync-all', data: { name: 'sync-all' } }),
+    );
   }
 
   async process(job: Job<ReviewJob>) {

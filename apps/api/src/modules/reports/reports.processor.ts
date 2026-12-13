@@ -2,6 +2,7 @@ import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger, OnApplicationBootstrap } from '@nestjs/common';
 import type { Job, Queue } from 'bullmq';
 import { PlanLimits } from '../../billing/plan-limits';
+import { scheduleOrWarn } from '../../common/schedule';
 import { previousMonth } from './month';
 import { ReportsService } from './reports.service';
 
@@ -22,10 +23,8 @@ export class ReportsProcessor extends WorkerHost implements OnApplicationBootstr
   }
 
   async onApplicationBootstrap() {
-    await this.queue.upsertJobScheduler(
-      'monthly-reports',
-      { pattern: '0 9 1 * *', tz: 'Asia/Kolkata' },
-      { name: 'monthly-run', data: { name: 'monthly-run' } },
+    await scheduleOrWarn(this.logger, 'monthly reports', () =>
+      this.queue.upsertJobScheduler('monthly-reports', { pattern: '0 9 1 * *', tz: 'Asia/Kolkata' }, { name: 'monthly-run', data: { name: 'monthly-run' } }),
     );
   }
 
