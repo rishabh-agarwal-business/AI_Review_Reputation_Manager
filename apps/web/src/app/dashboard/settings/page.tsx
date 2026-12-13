@@ -4,6 +4,7 @@ import { BUSINESS_CATEGORIES } from '@platform/shared';
 import Link from 'next/link';
 import { ChangeEvent, FormEvent, useState } from 'react';
 import useSWR from 'swr';
+import { PhoneField } from '@/components/PhoneField';
 import { Field, FormError } from '@/components/Field';
 import { api, ApiError, fetcher, fieldErrors } from '@/lib/api';
 import { CATEGORY_LABELS } from '@/lib/labels';
@@ -106,7 +107,7 @@ export default function SettingsPage() {
           />
         </div>
         <Field label="City" name="city" defaultValue={biz.city} error={fields.city} />
-        <Field label="WhatsApp for alerts" name="ownerWhatsapp" type="tel" defaultValue={biz.ownerWhatsapp} error={fields.ownerWhatsapp} />
+        <PhoneField label="WhatsApp for alerts" name="ownerWhatsapp" defaultValue={biz.ownerWhatsapp} error={fields.ownerWhatsapp} />
         <Field label="GSTIN" name="gstin" defaultValue={biz.gstin ?? ''} error={fields.gstin} />
 
         <h2 className="pt-4 text-xl">How replies sound</h2>

@@ -1,10 +1,21 @@
 import { z } from 'zod';
+import { normalizePhone } from './phone';
 
+/**
+ * A phone number, stored as +E.164. A 10-digit number (or one starting with 0) is read as Indian,
+ * so people can type the number the way they know it; others start with + and their country code.
+ */
 export const phoneSchema = z
   .string()
   .trim()
-  .transform((v) => v.replace(/[\s-]/g, ''))
-  .pipe(z.string().regex(/^\+?[1-9]\d{9,14}$/, 'Enter a valid phone number with country code'));
+  .transform((v, ctx) => {
+    const n = normalizePhone(v);
+    if (!n) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Enter a 10-digit mobile number' });
+      return z.NEVER;
+    }
+    return `+${n}`;
+  });
 
 export const signupSchema = z.object({
   name: z.string().trim().min(2).max(80),

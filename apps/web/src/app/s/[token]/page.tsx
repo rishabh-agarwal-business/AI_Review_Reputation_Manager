@@ -2,6 +2,7 @@
 
 import { FormEvent, use, useState } from 'react';
 import useSWR from 'swr';
+import { PhoneField } from '@/components/PhoneField';
 import { Mark } from '@/components/Stars';
 import { api, ApiError, fetcher } from '@/lib/api';
 import { Select } from '@/components/Select';
@@ -72,12 +73,7 @@ export default function StaffPage({ params }: { params: Promise<{ token: string 
       </p>
 
       <form className="mt-6 space-y-4" onSubmit={onSubmit} noValidate>
-        <div>
-          <label htmlFor="phone" className="label">
-            Customer’s mobile number
-          </label>
-          <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="off" required className="field py-3 text-lg" placeholder="98765 43210" />
-        </div>
+        <PhoneField label="Customer’s mobile number" name="phone" required large autoComplete="off" />
         <div>
           <label htmlFor="customerName" className="label">
             Customer’s name (optional)

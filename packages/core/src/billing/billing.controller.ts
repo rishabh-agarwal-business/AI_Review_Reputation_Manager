@@ -32,8 +32,8 @@ const subscribeSchema = z.object({
   phone: z
     .string()
     .trim()
-    .transform((v) => v.replace(/[\s-]/g, ''))
-    .pipe(z.string().regex(/^(\+?91)?[6-9]\d{9}$/, 'Enter a 10-digit Indian mobile number')),
+    .transform((v) => v.replace(/[\s-]/g, '').replace(/^(\+?91|0)(?=\d{10}$)/, ''))
+    .pipe(z.string().regex(/^[6-9]\d{9}$/, 'Enter a 10-digit Indian mobile number')),
 });
 const invoiceListQuery = z.object({
   page: z.coerce.number().int().min(1).default(1),

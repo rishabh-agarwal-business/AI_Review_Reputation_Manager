@@ -10,6 +10,7 @@ import { Pager } from '@/components/Pager';
 import { api, ApiError, fetcher, fieldErrors } from '@/lib/api';
 import { GST_STATES, rupees } from '@/lib/gst';
 import { Select } from '@/components/Select';
+import { PhoneField } from '@/components/PhoneField';
 import { PageLoader } from '@/components/ui';
 
 interface Plan {
@@ -189,19 +190,14 @@ export default function BillingPage() {
           </div>
           {!data.checkout.enabled && <p className="mt-2 text-slate">Online payment isn’t switched on yet. Contact us to subscribe.</p>}
           {data.checkout.enabled && (
-            <label className="mt-4 block max-w-xs">
-              <span className="label">Mobile number for the payment</span>
-              <input
-                className="field mt-1"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                placeholder="98765 43210"
-                value={mobile}
-                onChange={(ev) => setPhone(ev.target.value)}
-              />
-              <span className="hint">Your UPI or bank sends the AutoPay request and reminders to this number.</span>
-            </label>
+            <PhoneField
+              className="mt-4 max-w-xs"
+              label="Mobile number for the payment"
+              name="paymentPhone"
+              value={mobile}
+              onChange={setPhone}
+              hint="Your UPI or bank sends the AutoPay request and reminders to this number."
+            />
           )}
           <div className="mt-4 grid gap-4 md:grid-cols-3">
             {data.plans.map((p) => {

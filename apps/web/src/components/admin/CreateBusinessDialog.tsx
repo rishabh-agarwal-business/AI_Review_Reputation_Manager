@@ -3,6 +3,7 @@
 import { BUSINESS_CATEGORIES } from '@platform/shared';
 import { useRouter } from 'next/navigation';
 import { FormEvent, useRef, useState } from 'react';
+import { PhoneField } from '@/components/PhoneField';
 import { Modal } from '@/components/admin/Dialog';
 import { SetupLink } from '@/components/admin/SetupLink';
 import { Field } from '@/components/Field';
@@ -142,7 +143,7 @@ export function CreateBusinessDialog({ open, onClose }: { open: boolean; onClose
           {!place && (
             <Field label="Shop address (optional)" name="address" placeholder="Shop 4, Civil Lines" hint="Shown on their review page with a Directions button." error={fields.address} />
           )}
-          <Field label="Owner’s WhatsApp number" name="ownerWhatsapp" type="tel" required placeholder="+91 98765 43210" hint="Bad-review alerts and the monthly report go here." error={fields.ownerWhatsapp} />
+          <PhoneField label="Owner’s WhatsApp number" name="ownerWhatsapp" required hint="Bad-review alerts and the monthly report go here." error={fields.ownerWhatsapp} />
           {!place && (
             <Field label="Google review link (optional)" name="googleReviewUrl" type="url" placeholder="https://g.page/r/…/review" hint="From their Google profile: Ask for reviews → copy link." error={fields.googleReviewUrl} />
           )}

@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { FullPageLoader } from '@/components/ui';
+import { PhoneField } from '@/components/PhoneField';
 
 interface PageData {
   visitId: string;
@@ -196,12 +197,7 @@ function Funnel({ slug }: { slug: string }) {
                     </label>
                     <input id="customerName" name="customerName" className="field" autoComplete="name" />
                   </div>
-                  <div>
-                    <label htmlFor="customerPhone" className="label">
-                      Phone, if you’d like a call back (optional)
-                    </label>
-                    <input id="customerPhone" name="customerPhone" type="tel" className="field" autoComplete="tel" />
-                  </div>
+                  <PhoneField label="Phone, if you’d like a call back (optional)" name="customerPhone" autoComplete="tel-national" />
                 </>
               )}
               {error && (

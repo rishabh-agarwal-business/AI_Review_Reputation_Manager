@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import useSWR from 'swr';
+import { PhoneField } from '@/components/PhoneField';
 import { Chip } from '@/components/Chip';
 import { FormError } from '@/components/Field';
 import { Pager } from '@/components/Pager';
@@ -95,13 +96,7 @@ export default function RequestsPage() {
       <h1 className="text-3xl">Review requests</h1>
 
       <form onSubmit={onSubmit} className="panel mt-6 grid gap-4 p-4 sm:p-5 sm:grid-cols-2" noValidate>
-        <div>
-          <label htmlFor="phone" className="label">
-            Customer’s mobile number
-          </label>
-          <input id="phone" name="phone" type="tel" inputMode="tel" className="field" placeholder="98765 43210" aria-invalid={!!fields.phone} />
-          {fields.phone && <p className="mt-1 text-sm text-chilli">{fields.phone}</p>}
-        </div>
+        <PhoneField label="Customer’s mobile number" name="phone" error={fields.phone} />
         <div>
           <label htmlFor="customerName" className="label">
             Name (optional)

@@ -184,7 +184,7 @@ export class BillingService {
 
     const cf = await this.cashfree.createSubscription({
       subscriptionId,
-      customer: { name: profile.legalName, email: profile.email, phone: input.phone.replace(/^\+?91/, '').replace(/\D/g, '') },
+      customer: { name: profile.legalName, email: profile.email, phone: input.phone },
       plan: {
         name: `${def.name} ${input.interval}${quantity > 1 ? ` x${quantity}` : ''}`,
         amountRupees: totalPaise / 100,

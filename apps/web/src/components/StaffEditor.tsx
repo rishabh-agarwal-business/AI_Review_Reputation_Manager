@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import useSWR from 'swr';
+import { PhoneField } from '@/components/PhoneField';
 import { clean } from '@/components/BranchesEditor';
 import { Field, FormError } from '@/components/Field';
 import { paginate, Pager } from '@/components/Pager';
@@ -115,7 +116,7 @@ export function StaffEditor() {
       <Pager page={page} pageSize={STAFF_PAGE_SIZE} total={filtered.length} onPage={setPage} noun="staff" />
       <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={add} noValidate>
         <Field label="Name" name="name" placeholder="Pooja" error={fields.name} />
-        <Field label="Phone (optional)" name="phone" type="tel" placeholder="+91 98765 00000" error={fields.phone} />
+        <PhoneField label="Phone (optional)" name="phone" error={fields.phone} />
         <div>
           <label htmlFor="locationId" className="label">
             Branch
