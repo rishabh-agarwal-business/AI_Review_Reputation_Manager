@@ -24,10 +24,6 @@ export interface BillingOptions {
 
 export const BILLING_OPTIONS = Symbol('BILLING_OPTIONS');
 
-/** Razorpay plan id env var for a plan + interval, e.g. RAZORPAY_PLAN_GROWTH_MONTHLY. */
-export const razorpayPlanEnv = (plan: string, interval: 'monthly' | 'yearly') =>
-  `RAZORPAY_PLAN_${plan.toUpperCase()}_${interval.toUpperCase()}`;
-
 /** Splits a GST-inclusive amount into taxable value and tax, CGST+SGST within the state, IGST across states. */
 export function gstBreakup(totalPaise: number, ratePercent: number, sellerState: string, buyerState: string) {
   const taxable = Math.round((totalPaise * 100) / (100 + ratePercent));

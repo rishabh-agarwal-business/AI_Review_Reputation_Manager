@@ -4,7 +4,7 @@
 - [ ] Google Cloud project + OAuth consent screen (published, `business.manage` scope) + **GBP API access approved**
 - [ ] Meta Business verified, WhatsApp number on Cloud API, templates `review_request`, `bad_review_alert`, `feedback_alert`, `monthly_report` approved
 - [ ] DLT registration (entity, header, content template) + MSG91 Flow for SMS fallback
-- [ ] Razorpay account activated (KYC), Subscriptions enabled, plans created in **live** mode
+- [ ] Cashfree account activated (KYC), Subscriptions enabled, live keys in `.env` with `CASHFREE_ENV=production`, webhook added
 - [ ] GST registration details for invoices (`BILLING_*` values)
 - [ ] LLM API key with a monthly spend limit
 

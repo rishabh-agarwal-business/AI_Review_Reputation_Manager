@@ -99,7 +99,7 @@ export default function AdminOverview() {
           </div>
 
           <div className="grid gap-4 xl:grid-cols-2">
-            <Card title="Money collected" hint="Razorpay charges per day, GST included.">
+            <Card title="Money collected" hint="Cashfree charges per day, GST included.">
               <TrendChart data={data.series} series={[{ key: 'revenuePaise', label: 'Collected', color: 'var(--chart-3)' }]} format={money} height={200} />
             </Card>
             <Card title="Product usage" hint="Review requests sent and Google reviews received per day, all businesses.">
@@ -131,7 +131,7 @@ export default function AdminOverview() {
                   { label: 'WhatsApp messages', value: data.costs.whatsappPaise },
                   { label: 'SMS', value: data.costs.smsPaise },
                   { label: 'AI replies & reports', value: data.costs.aiPaise },
-                  { label: 'Razorpay fees', value: data.costs.paymentFeesPaise },
+                  { label: 'Payment gateway fees', value: data.costs.paymentFeesPaise },
                   { label: 'Hosting', value: data.costs.infraPaise },
                 ].sort((a, b) => b.value - a.value)}
               />

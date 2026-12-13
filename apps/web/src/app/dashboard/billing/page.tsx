@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Script from 'next/script';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import useSWR from 'swr';
 import { Chip } from '@/components/Chip';
 import { Field, FormError } from '@/components/Field';
@@ -28,12 +28,14 @@ interface Overview {
   subscription: { plan: string; interval: string; quantity: number; status: string; cancelAtPeriodEnd: boolean; currentPeriodEnd: string | null; hasPaymentMethod: boolean } | null;
   profile: { legalName: string; gstin: string | null; stateCode: string; address: string; email: string } | null;
   plans: Plan[];
-  checkout: { enabled: boolean; keyId: string | null };
+  checkout: { enabled: boolean; mode: 'sandbox' | 'production' };
 }
 
 declare global {
   interface Window {
-    Razorpay?: new (opts: Record<string, unknown>) => { open: () => void; on: (e: string, cb: (r: unknown) => void) => void };
+    Cashfree?: (opts: { mode: 'sandbox' | 'production' }) => {
+      subscriptionsCheckout: (opts: { subsSessionId: string; redirectTarget?: '_self' | '_blank' | '_top' }) => Promise<{ error?: { message?: string } } | undefined>;
+    };
   }
 }
 
@@ -52,11 +54,29 @@ export default function BillingPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const { data: business } = useSWR<{ ownerWhatsapp: string | null }>('/business', fetcher);
+  const [phone, setPhone] = useState<string | null>(null);
+
+  // Back from Cashfree's checkout: confirm the subscription's state with Cashfree, then tidy the URL.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('checkout') !== 'done') return;
+    url.searchParams.delete('checkout');
+    window.history.replaceState(null, '', url.pathname + (url.search || ''));
+    api<{ active: boolean; trial: boolean }>('/billing/refresh', { method: 'POST' })
+      .then(async () => {
+        await mutate();
+        setNotice('Thanks! Your payment method is set up. It can take a minute for the plan to show as active.');
+      })
+      .catch(() => setError('We couldn’t confirm the payment yet. If you approved it, it will show here within a few minutes.'));
+  }, [mutate]);
 
   if (!data) return <PageLoader />;
+  const mobile = phone ?? business?.ownerWhatsapp ?? '';
   const e = data.entitlements;
   const sub = data.subscription;
-  const paid = sub && ['active', 'past_due'].includes(sub.status);
+  const paidThrough = !!sub?.currentPeriodEnd && new Date(sub.currentPeriodEnd).getTime() > Date.now();
+  const paid = sub && (['active', 'past_due'].includes(sub.status) || (sub.status === 'cancelled' && sub.cancelAtPeriodEnd && paidThrough));
   const daysLeft = e.trialEndsAt ? Math.max(0, Math.ceil((new Date(e.trialEndsAt).getTime() - Date.now()) / 86_400_000)) : 0;
 
   async function choose(plan: Plan) {
@@ -67,37 +87,21 @@ export default function BillingPage() {
       document.getElementById('billing-details')?.scrollIntoView({ behavior: 'smooth' });
       return;
     }
-    if (!window.Razorpay) {
+    if (!window.Cashfree) {
       setError('The payment window didn’t load. Check your connection and try again.');
       return;
     }
     setBusy(plan.key);
     try {
-      const r = await api<{ subscriptionId: string; keyId: string }>('/billing/subscribe', {
-        body: { plan: plan.key, interval, quantity: plan.perUnit ? quantity : 1 },
+      const r = await api<{ sessionId: string; mode: 'sandbox' | 'production' }>('/billing/subscribe', {
+        body: { plan: plan.key, interval, quantity: plan.perUnit ? quantity : 1, phone: mobile },
       });
-      const rzp = new window.Razorpay({
-        key: r.keyId,
-        subscription_id: r.subscriptionId,
-        name: 'Rating Badhao',
-        description: `${plan.name} plan (${interval})`,
-        prefill: { email: data!.profile.email, name: data!.profile.legalName },
-        theme: { color: '#4f46e5' },
-        handler: async (resp: Record<string, string>) => {
-          try {
-            await api('/billing/verify', { body: resp });
-            setNotice(e.trial ? `Payment method saved. Your ${plan.name} plan starts when the trial ends.` : `You’re on the ${plan.name} plan.`);
-          } catch (err) {
-            setError(err instanceof ApiError ? err.message : 'We couldn’t confirm the payment. If money was deducted, it will reflect in a few minutes.');
-          }
-          await mutate();
-        },
-        modal: { ondismiss: () => setBusy(null) },
-      });
-      rzp.on('payment.failed', () => setError('The payment failed. No money was taken. Try another card or UPI.'));
-      rzp.open();
+      // Cashfree takes over the page to approve UPI AutoPay, card or bank mandate, then returns here.
+      const result = await window.Cashfree({ mode: r.mode }).subscriptionsCheckout({ subsSessionId: r.sessionId, redirectTarget: '_self' });
+      if (result?.error) setError(result.error.message ?? 'The payment window closed. No money was taken.');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not start checkout.');
+      const fe = fieldErrors(err);
+      setError(fe.phone ?? (err instanceof ApiError ? err.message : 'Could not start checkout.'));
     } finally {
       setBusy(null);
     }
@@ -119,7 +123,7 @@ export default function BillingPage() {
 
   return (
     <div className="max-w-4xl space-y-10">
-      <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
+      <Script src="https://sdk.cashfree.com/js/v3/cashfree.js" strategy="lazyOnload" />
       <div>
         <h1 className="text-3xl">Billing</h1>
         <div className="panel mt-6 p-4 sm:p-5">
@@ -142,7 +146,7 @@ export default function BillingPage() {
                   : `Renews on ${fmtDate(sub!.currentPeriodEnd)}, billed ${sub!.interval}${sub!.quantity > 1 ? ` for ${sub!.quantity} locations` : ''}.`
                 : 'Review requests and AI replies are paused. Your review page and QR codes keep working.'}
           </p>
-          {sub?.status === 'past_due' && <p className="mt-2 text-chilli">The last payment failed. Razorpay will retry; update your card from the Razorpay email link.</p>}
+          {sub?.status === 'past_due' && <p className="mt-2 text-chilli">The last payment failed. Cashfree will try again; make sure your UPI AutoPay or card mandate is still active and has enough balance.</p>}
           {paid && !sub!.cancelAtPeriodEnd && (
             <button className="btn-ghost mt-2 -ml-2 text-sm hover:text-chilli" onClick={cancel} disabled={busy !== null}>
               Cancel subscription
@@ -179,6 +183,21 @@ export default function BillingPage() {
             </div>
           </div>
           {!data.checkout.enabled && <p className="mt-2 text-slate">Online payment isn’t switched on yet. Contact us to subscribe.</p>}
+          {data.checkout.enabled && (
+            <label className="mt-4 block max-w-xs">
+              <span className="label">Mobile number for the payment</span>
+              <input
+                className="field mt-1"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="98765 43210"
+                value={mobile}
+                onChange={(ev) => setPhone(ev.target.value)}
+              />
+              <span className="hint">Your UPI or bank sends the AutoPay request and reminders to this number.</span>
+            </label>
+          )}
           <div className="mt-4 grid gap-4 md:grid-cols-3">
             {data.plans.map((p) => {
               const price = interval === 'monthly' ? p.monthly : p.yearly;
@@ -221,7 +240,7 @@ export default function BillingPage() {
               );
             })}
           </div>
-          <p className="mt-3 text-sm text-slate">Pay by UPI AutoPay, card or net banking through Razorpay. Cancel any time.</p>
+          <p className="mt-3 text-sm text-slate">Pay by UPI AutoPay, card or bank mandate through Cashfree. Prices include GST at checkout. Cancel any time.</p>
         </section>
       )}
 

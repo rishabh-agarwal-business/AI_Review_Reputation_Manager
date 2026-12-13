@@ -7,7 +7,7 @@ export interface CostSettings {
   /** LLM price per million input / output tokens. */
   aiInputPerMillionPaise: number;
   aiOutputPerMillionPaise: number;
-  /** Razorpay fee on each charge, percent (GST on the fee is added on top). */
+  /** Payment gateway fee on each charge, percent (GST on the fee is added on top). */
   paymentFeePercent: number;
   /** Fixed monthly hosting: EC2, RDS, domain, email. Spread evenly over the days in a range. */
   infraMonthlyPaise: number;
@@ -24,7 +24,7 @@ export const DEFAULT_COSTS: CostSettings = {
 
 export const COSTS_KEY = 'costs';
 
-/** Razorpay fee for a GST-inclusive charge: the fee percent, plus 18% GST on that fee. */
+/** Payment gateway fee for a GST-inclusive charge: the fee percent, plus 18% GST on that fee. */
 export const paymentFee = (totalPaise: number, c: CostSettings) => Math.round(totalPaise * (c.paymentFeePercent / 100) * 1.18);
 
 export const aiCost = (inputTokens: number, outputTokens: number, c: CostSettings) =>

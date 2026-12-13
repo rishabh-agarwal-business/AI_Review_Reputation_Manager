@@ -60,7 +60,7 @@ export default function AdminUsage() {
                   { label: 'WhatsApp', value: data.totals.costs.whatsappPaise, sub: `(${n(data.totals.messages.whatsapp)})` },
                   { label: 'SMS', value: data.totals.costs.smsPaise, sub: `(${n(data.totals.messages.sms)})` },
                   { label: 'AI', value: data.totals.costs.aiPaise, sub: `(${n(data.totals.ai.calls)} calls)` },
-                  { label: 'Razorpay fees', value: data.totals.costs.paymentFeesPaise },
+                  { label: 'Payment gateway fees', value: data.totals.costs.paymentFeesPaise },
                   { label: 'Hosting', value: data.totals.costs.infraPaise },
                 ]}
               />

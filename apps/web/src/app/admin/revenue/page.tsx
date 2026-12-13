@@ -31,7 +31,7 @@ export default function AdminRevenue() {
 
   return (
     <div className="space-y-5">
-      <AdminHeader title="Revenue" sub="Recurring revenue from Razorpay subscriptions and every GST invoice issued.">
+      <AdminHeader title="Revenue" sub="Recurring revenue from Cashfree subscriptions and every GST invoice issued.">
         <Segmented label="Period" value={days} onChange={setDays} options={RANGES} />
       </AdminHeader>
       {!data ? (
@@ -45,7 +45,7 @@ export default function AdminRevenue() {
             <Kpi label="Charges" value={data.period.charges} note={`${n(data.period.customers)} businesses paid`} />
           </div>
           <div className="grid gap-4 lg:grid-cols-[1fr_2fr]">
-            <Card title="MRR by plan" hint="Active Razorpay subscriptions, before GST.">
+            <Card title="MRR by plan" hint="Active Cashfree subscriptions, before GST.">
               <BarList
                 format={money}
                 rows={data.byPlan.map((p) => ({ label: p.name, value: p.mrrPaise, sub: `(${p.subscribers})` }))}
@@ -86,7 +86,7 @@ export default function AdminRevenue() {
                   </table>
                 </div>
               ) : (
-                <p className="text-sm text-slate">No invoices yet. They appear here after the first Razorpay charge.</p>
+                <p className="text-sm text-slate">No invoices yet. They appear here after the first Cashfree charge.</p>
               )}
               <Pager page={page} pageSize={data.invoices.pageSize} total={data.invoices.total} onPage={setPage} noun="invoices" />
             </Card>

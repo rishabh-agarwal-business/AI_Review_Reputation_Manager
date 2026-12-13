@@ -139,7 +139,7 @@ export const aiGenerations = pgTable(
   (t) => [index('ai_generations_tenant_idx').on(t.tenantId, t.createdAt), index('ai_generations_ref_idx').on(t.refType, t.refId)],
 );
 
-/** One subscription per tenant. Mirrors the Razorpay subscription; trial lives here before checkout. */
+/** One subscription per tenant. Mirrors the payment gateway's subscription; the trial lives here before checkout. */
 export const subscriptions = pgTable('subscriptions', {
   id: id(),
   tenantId: uuid('tenant_id')
@@ -156,7 +156,8 @@ export const subscriptions = pgTable('subscriptions', {
   currentPeriodStart: timestamp('current_period_start', { withTimezone: true }),
   currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }),
   cancelAtPeriodEnd: boolean('cancel_at_period_end').notNull().default(false),
-  razorpaySubscriptionId: text('razorpay_subscription_id').unique(),
+  /** The gateway's subscription id (Cashfree). The column keeps its original name from the Razorpay days. */
+  gatewaySubscriptionId: text('razorpay_subscription_id').unique(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -183,7 +184,8 @@ export const invoices = pgTable(
       .notNull()
       .references(() => tenants.id, { onDelete: 'cascade' }),
     number: text('number').notNull().unique(),
-    razorpayPaymentId: text('razorpay_payment_id').notNull().unique(),
+    /** The gateway's payment id; one invoice per payment. Column name kept from the Razorpay days. */
+    gatewayPaymentId: text('razorpay_payment_id').notNull().unique(),
     description: text('description').notNull(),
     periodStart: timestamp('period_start', { withTimezone: true }),
     periodEnd: timestamp('period_end', { withTimezone: true }),

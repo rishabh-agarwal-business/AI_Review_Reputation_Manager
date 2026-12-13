@@ -32,7 +32,7 @@ export default function RefundPage() {
 
       <h2>How refunds are paid</h2>
       <p>
-        Approved refunds go back to the original payment method through Razorpay within 5&ndash;7 working days of approval. Your
+        Approved refunds go back to the original payment method through Cashfree within 5&ndash;7 working days of approval. Your
         bank may take a few more days to show it. We issue a GST credit note for every refund.
       </p>
 

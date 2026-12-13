@@ -69,10 +69,13 @@ export const coreEnvSchema = z.object({
   AI_MODEL_FAST: z.string().optional(),
   AI_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
 
-  // Razorpay Subscriptions. Unset = billing UI shows plans but checkout is disabled.
-  RAZORPAY_KEY_ID: z.string().optional(),
-  RAZORPAY_KEY_SECRET: z.string().optional(),
-  RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
+  // Cashfree Subscriptions. Unset = billing UI shows plans but checkout is disabled.
+  CASHFREE_CLIENT_ID: z.string().optional(),
+  CASHFREE_CLIENT_SECRET: z.string().optional(),
+  /** sandbox for test keys, production for live keys. */
+  CASHFREE_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
+  /** Key Cashfree signs webhooks with. Defaults to the client secret. */
+  CASHFREE_WEBHOOK_SECRET: z.string().optional(),
   // Seller details printed on GST invoices.
   BILLING_LEGAL_NAME: z.string().default(''),
   BILLING_GSTIN: z.string().default(''),

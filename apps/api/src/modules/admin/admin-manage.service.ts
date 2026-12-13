@@ -194,7 +194,7 @@ export class AdminManageService {
             currentPeriodStart: t.current_period_start,
             currentPeriodEnd: t.current_period_end,
             cancelAtPeriodEnd: !!t.cancel_at_period_end,
-            razorpaySubscriptionId: t.razorpay_subscription_id as string | null,
+            gatewaySubscriptionId: t.razorpay_subscription_id as string | null,
           }
         : null,
       google: t.google_status ? { email: t.google_email as string | null, status: String(t.google_status), error: t.google_error as string | null } : null,
@@ -253,12 +253,12 @@ export class AdminManageService {
     await this.admin.audit(actor, id, 'business.update', patch);
   }
 
-  /** Gives a plan without payment, for `days` days (no Razorpay subscription). */
+  /** Gives a plan without payment, for `days` days (no Cashfree subscription). */
   async grantPlan(actor: string, id: string, input: { plan: string; interval: 'monthly' | 'yearly'; quantity: number; days: number; note?: string }) {
     if (!this.billing.plans[input.plan]) throw new BadRequestException('Unknown plan');
     const [s] = await this.db.select().from(subscriptions).where(eq(subscriptions.tenantId, id)).limit(1);
-    if (s?.razorpaySubscriptionId && ['active', 'past_due', 'pending'].includes(s.status)) {
-      throw new ConflictException('This business pays through Razorpay. Cancel that subscription before giving a free plan.');
+    if (s?.gatewaySubscriptionId && ['active', 'past_due', 'pending'].includes(s.status)) {
+      throw new ConflictException('This business pays through Cashfree. Cancel that subscription before giving a free plan.');
     }
     const now = new Date();
     const values = {
@@ -269,7 +269,7 @@ export class AdminManageService {
       currentPeriodStart: now,
       currentPeriodEnd: new Date(now.getTime() + input.days * 86_400_000),
       cancelAtPeriodEnd: false,
-      razorpaySubscriptionId: null,
+      gatewaySubscriptionId: null,
     };
     if (s) await this.db.update(subscriptions).set(values).where(eq(subscriptions.tenantId, id));
     else await this.db.insert(subscriptions).values({ tenantId: id, ...values });
@@ -280,8 +280,8 @@ export class AdminManageService {
   async endPlan(actor: string, id: string) {
     const [s] = await this.db.select().from(subscriptions).where(eq(subscriptions.tenantId, id)).limit(1);
     if (!s) throw new NotFoundException('No plan to end');
-    if (s.razorpaySubscriptionId && ['active', 'past_due'].includes(s.status)) {
-      throw new ConflictException('This is a paid Razorpay subscription. Cancel it in the Razorpay dashboard.');
+    if (s.gatewaySubscriptionId && ['active', 'past_due'].includes(s.status)) {
+      throw new ConflictException('This is a paid Cashfree subscription. Cancel it in the Cashfree dashboard, or ask the owner to cancel from Billing.');
     }
     await this.db.update(subscriptions).set({ status: 'expired', currentPeriodEnd: new Date(), trialEndsAt: new Date() }).where(eq(subscriptions.tenantId, id));
     await this.admin.audit(actor, id, 'plan.end');

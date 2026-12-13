@@ -46,7 +46,7 @@ export default function TermsPage() {
       <h2>5. Plans, trial and payment</h2>
       <ul>
         <li>New businesses get a 14-day free trial; no card is needed.</li>
-        <li>Paid plans are billed monthly or yearly in advance, in Indian rupees, plus 18% GST, through Razorpay (UPI AutoPay, card or net banking). Your plan renews automatically until you cancel.</li>
+        <li>Paid plans are billed monthly or yearly in advance, in Indian rupees, plus 18% GST, through Cashfree Payments (UPI AutoPay, card or bank mandate). Your plan renews automatically until you cancel.</li>
         <li>If a payment fails, we retry for a few days. If it still fails, review requests and AI replies pause; your data and your public review page keep working.</li>
         <li>We may change prices with at least 30 days&rsquo; notice; changes apply from your next billing period.</li>
         <li>Message, request and location limits for each plan are shown in the app.</li>
@@ -64,7 +64,7 @@ export default function TermsPage() {
 
       <h2>7. Third-party services</h2>
       <p>
-        {c.brand} depends on Google, Meta/WhatsApp, SMS operators, Razorpay and our hosting and AI providers. If one of them
+        {c.brand} depends on Google, Meta/WhatsApp, SMS operators, Cashfree and our hosting and AI providers. If one of them
         changes its rules, limits access or has an outage, some features may stop working for a while. We are not responsible
         for their services, but we will tell you and work to restore things as quickly as we can.
       </p>

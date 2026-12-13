@@ -12,8 +12,9 @@ import { ConfigService } from '@nestjs/config';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { CryptoService } from '../crypto/crypto.service';
 import { billingProfiles, Database, InjectDb, invoiceCounters, invoices, subscriptions, tenants } from '../database';
-import { RazorpayClient, RazorpaySubscription } from './razorpay.client';
-import { BILLING_OPTIONS, BillingOptions, financialYear, gstBreakup, PlanLimits, razorpayPlanEnv, withGst } from './plans';
+import { randomBytes } from 'node:crypto';
+import { CashfreeClient, CashfreeSubscription } from './cashfree.client';
+import { BILLING_OPTIONS, BillingOptions, financialYear, gstBreakup, PlanLimits, withGst } from './plans';
 
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
 export type Subscription = typeof subscriptions.$inferSelect;
@@ -31,19 +32,30 @@ export interface Entitlements {
   limits: PlanLimits;
 }
 
-const RAZORPAY_STATUS: Record<string, Subscription['status']> = {
-  created: 'pending',
-  authenticated: 'pending',
-  active: 'active',
-  pending: 'past_due',
-  halted: 'halted',
-  cancelled: 'cancelled',
-  completed: 'expired',
-  expired: 'expired',
-  paused: 'halted',
+/** Cashfree subscription states mapped to ours. LINK_EXPIRED is handled separately (checkout abandoned). */
+const CASHFREE_STATUS: Record<string, Subscription['status']> = {
+  INITIALIZED: 'pending',
+  BANK_APPROVAL_PENDING: 'pending',
+  ACTIVE: 'active',
+  ON_HOLD: 'past_due', // a charge failed; Cashfree retries
+  CARD_EXPIRED: 'past_due',
+  PAUSED: 'halted',
+  CUSTOMER_PAUSED: 'halted',
+  CANCELLED: 'cancelled',
+  CUSTOMER_CANCELLED: 'cancelled',
+  COMPLETED: 'expired',
+  EXPIRED: 'expired',
 };
 
-/** Plans, trial, Razorpay subscriptions, entitlements and GST invoices. */
+/** A Cashfree charge, as its webhooks describe it. Amounts are in rupees. */
+export interface CashfreeCharge {
+  subscriptionId: string;
+  paymentId: string;
+  amountRupees: number;
+  paidAt: Date;
+}
+
+/** Plans, trial, Cashfree subscriptions, entitlements and GST invoices. */
 @Injectable()
 export class BillingService {
   private readonly logger = new Logger(BillingService.name);
@@ -51,7 +63,7 @@ export class BillingService {
   constructor(
     @InjectDb() private readonly db: Database,
     @Inject(BILLING_OPTIONS) private readonly options: BillingOptions,
-    private readonly razorpay: RazorpayClient,
+    private readonly cashfree: CashfreeClient,
     private readonly crypto: CryptoService,
     private readonly config: ConfigService,
   ) {}
@@ -85,11 +97,11 @@ export class BillingService {
       return { plan: 'none', planName: 'No plan', status: 'none', active: false, trial: false, trialEndsAt: null, currentPeriodEnd: null, quantity: 0, limits: {} };
     }
     const inTrial = !!s.trialEndsAt && s.trialEndsAt.getTime() > now && ['trialing', 'pending'].includes(s.status);
-    // A plan granted by platform staff has no Razorpay subscription and ends at current_period_end.
-    const complimentaryExpired = !s.razorpaySubscriptionId && !!s.currentPeriodEnd && s.currentPeriodEnd.getTime() <= now;
+    // A plan granted by platform staff has no gateway subscription and ends at current_period_end.
+    const complimentaryExpired = !s.gatewaySubscriptionId && !!s.currentPeriodEnd && s.currentPeriodEnd.getTime() <= now;
     const paidUp =
       (s.status === 'active' && !complimentaryExpired) ||
-      s.status === 'past_due' || // Razorpay is still retrying the card
+      s.status === 'past_due' || // Cashfree is still retrying the charge
       (s.status === 'cancelled' && !!s.currentPeriodEnd && s.currentPeriodEnd.getTime() > now);
     const usePlanLimits = paidUp || (s.status === 'pending' && !inTrial);
     const plan = this.options.plans[s.plan];
@@ -128,10 +140,8 @@ export class BillingService {
       monthly: p.monthlyPaise,
       yearly: p.yearlyPaise,
       gstRate: this.gstRate,
-      available: {
-        monthly: !!this.config.get(razorpayPlanEnv(key, 'monthly')),
-        yearly: !!this.config.get(razorpayPlanEnv(key, 'yearly')),
-      },
+      // Plans are sent to Cashfree inline, so every plan can be bought once Cashfree is set up.
+      available: { monthly: this.cashfree.configured, yearly: this.cashfree.configured },
     }));
   }
 
@@ -151,102 +161,167 @@ export class BillingService {
     return this.profile(tenantId);
   }
 
-  /** Creates a Razorpay subscription; the browser completes it in Razorpay Checkout. */
-  async subscribe(tenantId: string, input: { plan: string; interval: 'monthly' | 'yearly'; quantity: number }) {
+  /**
+   * Creates a Cashfree subscription; the browser opens Cashfree's checkout with the session id to
+   * approve the UPI AutoPay, card or bank mandate. During the trial the first charge waits until it ends.
+   */
+  async subscribe(tenantId: string, input: { plan: string; interval: 'monthly' | 'yearly'; quantity: number; phone: string }) {
     const def = this.options.plans[input.plan];
     if (!def) throw new BadRequestException('Unknown plan');
-    const planId = this.config.get<string>(razorpayPlanEnv(input.plan, input.interval));
-    if (!planId) throw new BadRequestException('This plan is not available for online payment yet');
-    if (!(await this.profile(tenantId))) throw new BadRequestException('Add your billing details first');
+    if (!this.cashfree.configured) throw new BadRequestException('Online payment isn’t switched on yet');
+    const profile = await this.profile(tenantId);
+    if (!profile) throw new BadRequestException('Add your billing details first');
 
     const current = await this.subscription(tenantId);
-    if (current?.razorpaySubscriptionId && ['active', 'past_due'].includes(current.status)) {
+    if (current?.gatewaySubscriptionId && ['active', 'past_due'].includes(current.status)) {
       throw new ConflictException('You already have an active subscription. Cancel it first to change plans.');
     }
     const quantity = def.perUnit ? Math.max(1, input.quantity) : 1;
-    const trialEnd = current?.trialEndsAt && current.trialEndsAt.getTime() > Date.now() + 60_000 ? current.trialEndsAt : null;
+    const basePaise = (input.interval === 'yearly' ? def.yearlyPaise : def.monthlyPaise) * quantity;
+    const totalPaise = withGst(basePaise, this.gstRate);
+    const trialEnd = current?.trialEndsAt && current.trialEndsAt.getTime() > Date.now() + 86_400_000 ? current.trialEndsAt : undefined;
+    const subscriptionId = `rb_${tenantId.slice(0, 8)}_${Date.now().toString(36)}_${randomBytes(3).toString('hex')}`;
 
-    const rp = await this.razorpay.createSubscription({
-      plan_id: planId,
-      total_count: input.interval === 'monthly' ? 120 : 10,
-      quantity,
-      // Card is authorised now; the first charge happens when the trial ends.
-      start_at: trialEnd ? Math.floor(trialEnd.getTime() / 1000) : undefined,
-      customer_notify: 1,
-      notes: { tenantId },
+    const cf = await this.cashfree.createSubscription({
+      subscriptionId,
+      customer: { name: profile.legalName, email: profile.email, phone: input.phone.replace(/^\+?91/, '').replace(/\D/g, '') },
+      plan: {
+        name: `${def.name} ${input.interval}${quantity > 1 ? ` x${quantity}` : ''}`,
+        amountRupees: totalPaise / 100,
+        interval: input.interval,
+        maxCycles: input.interval === 'monthly' ? 120 : 10,
+      },
+      firstChargeAt: trialEnd,
+      returnUrl: `${this.config.get('WEB_URL')}/dashboard/billing?checkout=done`,
+      tags: { tenantId, plan: input.plan, interval: input.interval, quantity: String(quantity) },
     });
+    if (!cf.subscription_session_id) throw new BadRequestException('Cashfree didn’t start the checkout. Try again.');
 
     const values = {
       plan: input.plan,
       interval: input.interval,
       quantity,
       status: 'pending' as const,
-      razorpaySubscriptionId: rp.id,
+      gatewaySubscriptionId: cf.subscription_id,
       cancelAtPeriodEnd: false,
     };
     await this.db
       .insert(subscriptions)
       .values({ tenantId, ...values })
       .onConflictDoUpdate({ target: subscriptions.tenantId, set: values });
-    return { subscriptionId: rp.id, keyId: this.razorpay.keyId, shortUrl: rp.short_url ?? null };
+    return { subscriptionId: cf.subscription_id, sessionId: cf.subscription_session_id, mode: this.cashfree.mode };
   }
 
-  /** Verifies the Checkout handler's signature. Final status still comes from webhooks. */
-  async verifyCheckout(tenantId: string, p: { paymentId: string; subscriptionId: string; signature: string }) {
+  /** After checkout: asks Cashfree for the subscription's state. Webhooks keep it up to date after that. */
+  async refresh(tenantId: string) {
     const s = await this.subscription(tenantId);
-    if (!s || s.razorpaySubscriptionId !== p.subscriptionId) throw new BadRequestException('Subscription not found');
-    const ok = this.crypto.verifyHmacSha256(`${p.paymentId}|${p.subscriptionId}`, this.config.getOrThrow('RAZORPAY_KEY_SECRET'), p.signature);
-    if (!ok) throw new BadRequestException('Payment could not be verified');
-    await this.syncFromRazorpay(await this.razorpay.fetchSubscription(p.subscriptionId));
+    if (s?.gatewaySubscriptionId && this.cashfree.configured) {
+      try {
+        await this.syncFromCashfree(await this.cashfree.fetchSubscription(s.gatewaySubscriptionId));
+      } catch (err) {
+        this.logger.warn(`Couldn't refresh ${s.gatewaySubscriptionId}: ${(err as Error).message}`);
+      }
+    }
     return this.entitlements(tenantId);
   }
 
+  /**
+   * Cancels: future charges stop at Cashfree straight away, and the business keeps its plan until the
+   * end of the period it paid for. A subscription not yet approved is simply dropped.
+   */
   async cancel(tenantId: string) {
     const s = await this.subscription(tenantId);
-    if (!s?.razorpaySubscriptionId || !['active', 'past_due', 'pending'].includes(s.status)) {
+    if (!s?.gatewaySubscriptionId || !['active', 'past_due', 'pending'].includes(s.status)) {
       throw new BadRequestException('There is no active subscription to cancel');
     }
-    const atCycleEnd = s.status !== 'pending';
-    await this.razorpay.cancelSubscription(s.razorpaySubscriptionId, atCycleEnd);
+    await this.cashfree.cancelSubscription(s.gatewaySubscriptionId).catch((err: Error) => {
+      // Already cancelled or never approved at Cashfree: nothing more to stop there.
+      this.logger.warn(`Cashfree cancel for ${s.gatewaySubscriptionId}: ${err.message}`);
+    });
+    // Paid for a period that hasn't ended: keep the plan until then. Otherwise back to the trial, if any.
+    const paidUntilLater = !!s.currentPeriodEnd && s.currentPeriodEnd > new Date() && s.status !== 'pending';
     await this.db
       .update(subscriptions)
-      .set(atCycleEnd ? { cancelAtPeriodEnd: true } : { status: s.trialEndsAt && s.trialEndsAt > new Date() ? 'trialing' : 'cancelled', razorpaySubscriptionId: null })
+      .set(
+        paidUntilLater
+          ? { cancelAtPeriodEnd: true, status: 'cancelled' }
+          : { status: s.trialEndsAt && s.trialEndsAt > new Date() ? 'trialing' : 'cancelled', gatewaySubscriptionId: null, cancelAtPeriodEnd: false },
+      )
       .where(eq(subscriptions.id, s.id));
     return this.entitlements(tenantId);
   }
 
-  /** Applies a Razorpay subscription entity to our record. */
-  async syncFromRazorpay(rp: RazorpaySubscription) {
-    const status = RAZORPAY_STATUS[rp.status];
+  /** A charge failed: the plan stays on while Cashfree retries, and the billing page asks to check the mandate. */
+  async markPaymentFailed(gatewaySubscriptionId: string) {
+    await this.db
+      .update(subscriptions)
+      .set({ status: 'past_due' })
+      .where(and(eq(subscriptions.gatewaySubscriptionId, gatewaySubscriptionId), eq(subscriptions.status, 'active')));
+  }
+
+  /** Re-reads one subscription from Cashfree, for webhooks that don't carry its status. */
+  async refreshByGatewayId(gatewaySubscriptionId: string) {
+    try {
+      await this.syncFromCashfree(await this.cashfree.fetchSubscription(gatewaySubscriptionId));
+    } catch (err) {
+      this.logger.warn(`Couldn't fetch ${gatewaySubscriptionId} from Cashfree: ${(err as Error).message}`);
+    }
+  }
+
+  /** Applies a Cashfree subscription state to our record. */
+  async syncFromCashfree(cf: Pick<CashfreeSubscription, 'subscription_id' | 'subscription_status' | 'next_schedule_date'>) {
+    const [s] = await this.db.select().from(subscriptions).where(eq(subscriptions.gatewaySubscriptionId, cf.subscription_id)).limit(1);
+    if (!s) return;
+    if (cf.subscription_status === 'LINK_EXPIRED') {
+      // Checkout was never finished: back to the trial if it is still running.
+      if (s.status === 'pending') {
+        await this.db
+          .update(subscriptions)
+          .set({ status: s.trialEndsAt && s.trialEndsAt > new Date() ? 'trialing' : 'cancelled', gatewaySubscriptionId: null })
+          .where(eq(subscriptions.id, s.id));
+      }
+      return;
+    }
+    const status = CASHFREE_STATUS[cf.subscription_status];
     if (!status) return;
+    const next = cf.next_schedule_date ? new Date(cf.next_schedule_date) : null;
     await this.db
       .update(subscriptions)
       .set({
         status,
-        quantity: rp.quantity,
-        currentPeriodStart: rp.current_start ? new Date(rp.current_start * 1000) : undefined,
-        currentPeriodEnd: rp.current_end ? new Date(rp.current_end * 1000) : undefined,
+        // The next charge date is when the current paid period ends.
+        ...(status === 'active' && next && !Number.isNaN(next.getTime()) && next > new Date() ? { currentPeriodEnd: next } : {}),
       })
-      .where(eq(subscriptions.razorpaySubscriptionId, rp.id));
+      .where(eq(subscriptions.id, s.id));
   }
 
-  /** Issues a GST invoice for a successful charge. Idempotent per payment id. */
-  async recordCharge(rp: RazorpaySubscription, payment: { id: string; amount: number; created_at: number }) {
-    const [sub] = await this.db.select().from(subscriptions).where(eq(subscriptions.razorpaySubscriptionId, rp.id)).limit(1);
+  /** Issues a GST invoice for a successful charge and moves the paid period on. Idempotent per payment id. */
+  async recordCharge(charge: CashfreeCharge) {
+    const [sub] = await this.db.select().from(subscriptions).where(eq(subscriptions.gatewaySubscriptionId, charge.subscriptionId)).limit(1);
     if (!sub) {
-      this.logger.warn(`Charge for unknown subscription ${rp.id}`);
+      this.logger.warn(`Charge for unknown subscription ${charge.subscriptionId}`);
       return null;
     }
-    const [existing] = await this.db.select().from(invoices).where(eq(invoices.razorpayPaymentId, payment.id)).limit(1);
+    const [existing] = await this.db.select().from(invoices).where(eq(invoices.gatewayPaymentId, charge.paymentId)).limit(1);
     if (existing) return existing;
+
+    const amount = Math.round(charge.amountRupees * 100);
+    const periodStart = charge.paidAt;
+    const periodEnd = new Date(periodStart);
+    if (sub.interval === 'yearly') periodEnd.setFullYear(periodEnd.getFullYear() + 1);
+    else periodEnd.setMonth(periodEnd.getMonth() + 1);
+    await this.db
+      .update(subscriptions)
+      .set({ status: sub.cancelAtPeriodEnd ? sub.status : 'active', currentPeriodStart: periodStart, currentPeriodEnd: periodEnd })
+      .where(eq(subscriptions.id, sub.id));
 
     const [tenant] = await this.db.select({ name: tenants.name }).from(tenants).where(eq(tenants.id, sub.tenantId)).limit(1);
     const buyer = await this.profile(sub.tenantId);
     const sellerState = this.config.get<string>('BILLING_STATE_CODE') ?? '05';
     const buyerState = buyer?.stateCode ?? sellerState;
-    const tax = gstBreakup(payment.amount, this.gstRate, sellerState, buyerState);
+    const tax = gstBreakup(amount, this.gstRate, sellerState, buyerState);
     const plan = this.options.plans[sub.plan];
-    const issuedAt = new Date(payment.created_at * 1000);
+    const issuedAt = charge.paidAt;
     const fy = financialYear(issuedAt);
 
     return this.db.transaction(async (tx) => {
@@ -261,11 +336,11 @@ export class BillingService {
         .values({
           tenantId: sub.tenantId,
           number,
-          razorpayPaymentId: payment.id,
+          gatewayPaymentId: charge.paymentId,
           description: `${plan?.name ?? sub.plan} plan (${sub.interval})${sub.quantity > 1 ? ` × ${sub.quantity}` : ''}`,
-          periodStart: rp.current_start ? new Date(rp.current_start * 1000) : null,
-          periodEnd: rp.current_end ? new Date(rp.current_end * 1000) : null,
-          total: payment.amount,
+          periodStart,
+          periodEnd,
+          total: amount,
           ...tax,
           gstRate: this.gstRate,
           placeOfSupply: buyerState,

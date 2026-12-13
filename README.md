@@ -14,7 +14,7 @@ apps/
   web/            Next.js 15 + Tailwind 4 dashboard, public review pages, staff mobile page
 packages/
   core/           @platform/core — reusable Nest modules: config, database, auth, multi-tenancy,
-                  storage, jobs (BullMQ), messaging (WhatsApp + SMS), AI, billing (Razorpay + GST), admin
+                  storage, jobs (BullMQ), messaging (WhatsApp + SMS), AI, billing (Cashfree + GST), admin
   shared/         @platform/shared — zod schemas and types used by both apps
 infra/            docker-compose (local), Dockerfiles, AWS CDK stack for ap-south-1
 docs/             WhatsApp/SMS templates, deploy guide, launch checklist
@@ -84,7 +84,7 @@ edited down to 1–2★) trigger a WhatsApp alert to the owner, de-duplicated pe
 
 ## Billing
 
-`BillingModule.forRoot(plans)` (core) gives any product: a free trial created with the tenant, Razorpay
+`BillingModule.forRoot(plans)` (core) gives any product: a free trial created with the tenant, Cashfree
 Subscriptions checkout (UPI AutoPay, cards), webhook-driven status (signature-checked, idempotent), entitlements
 (`billing.entitlements(tenantId)` / `assertActive`), and **GST tax invoices** with gapless numbering per
 financial year and CGST+SGST vs IGST by place of supply. Plans for this product live in
@@ -124,7 +124,7 @@ npm test   # unit tests: crypto, AI JSON parsing, GST math, reply guardrails
 | 1 | Monorepo, core (auth, tenancy, DB, storage), onboarding, branches, staff, Google profile connect | ✅ |
 | 2 | Review requests over WhatsApp/SMS, QR + NFC, rating funnel page, private feedback form | ✅ |
 | 3 | Review inbox sync, AI reply drafts, bad-review alerts | ✅ |
-| 4 | Dashboard, Razorpay billing (trial, GST invoices), admin, AWS deploy | ✅ |
+| 4 | Dashboard, Cashfree billing (trial, GST invoices), admin, AWS deploy | ✅ |
 
 ## Not in the MVP (per roadmap, Phase 2+)
 

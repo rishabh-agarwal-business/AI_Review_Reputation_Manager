@@ -58,10 +58,10 @@ export class CryptoService {
     return createHash('sha256').update(value).digest('hex');
   }
 
-  /** Constant-time HMAC-SHA256 check, used for webhook signatures (Razorpay, Meta). */
-  verifyHmacSha256(payload: string | Buffer, secret: string, signatureHex: string): boolean {
-    const expected = Buffer.from(createHmac('sha256', secret).update(payload).digest('hex'));
-    const given = Buffer.from(signatureHex ?? '');
+  /** Constant-time HMAC-SHA256 check, used for webhook signatures (Meta sends hex, Cashfree base64). */
+  verifyHmacSha256(payload: string | Buffer, secret: string, signature: string, encoding: 'hex' | 'base64' = 'hex'): boolean {
+    const expected = Buffer.from(createHmac('sha256', secret).update(payload).digest(encoding));
+    const given = Buffer.from(signature ?? '');
     return expected.length === given.length && timingSafeEqual(expected, given);
   }
 

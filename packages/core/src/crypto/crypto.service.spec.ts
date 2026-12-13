@@ -1,5 +1,5 @@
 import { ConfigService } from '@nestjs/config';
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { CryptoService } from './crypto.service';
 
 describe('CryptoService', () => {
@@ -23,5 +23,19 @@ describe('CryptoService', () => {
     const [body, sig] = token.split('.');
     expect(svc.verify(`${body}x.${sig}`)).toBeNull();
     expect(svc.verify(svc.sign({ tid: 't1' }, -1))).toBeNull();
+  });
+
+  it('checks Cashfree-style webhook signatures: base64 HMAC over timestamp + raw body', () => {
+    const body = '{"type":"SUBSCRIPTION_PAYMENT_SUCCESS","data":{"subscription_id":"rb_1"}}';
+    const ts = '1765612345678';
+    const sig = createHmac('sha256', 'secret').update(ts + body).digest('base64');
+    expect(svc.verifyHmacSha256(ts + body, 'secret', sig, 'base64')).toBe(true);
+    expect(svc.verifyHmacSha256(ts + body.replace('rb_1', 'rb_2'), 'secret', sig, 'base64')).toBe(false);
+    expect(svc.verifyHmacSha256(ts + body, 'other', sig, 'base64')).toBe(false);
+  });
+
+  it('still checks hex signatures (Meta)', () => {
+    const sig = createHmac('sha256', 'secret').update('payload').digest('hex');
+    expect(svc.verifyHmacSha256('payload', 'secret', sig)).toBe(true);
   });
 });

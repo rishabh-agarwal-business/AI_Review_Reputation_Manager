@@ -1,6 +1,6 @@
 /**
  * Business details shown on the legal, contact and pricing pages.
- * Google, Meta and Razorpay check these during verification: keep them identical to your GST/PAN records.
+ * Google, Meta and Cashfree check these during verification: keep them identical to your GST/PAN records.
  */
 export const COMPANY = {
   brand: 'Rating Badhao',
@@ -8,7 +8,7 @@ export const COMPANY = {
   legalName: 'Rishabh Agarwal (sole proprietor), trading as Rating Badhao',
   /** Full postal address as on GST registration. Add street and PIN before launch. */
   address: 'Rudrapur, Udham Singh Nagar, Uttarakhand, India',
-  /** Leave empty to hide. Razorpay asks for a phone number on the contact page. */
+  /** Leave empty to hide. Cashfree asks for a phone number on the contact page. */
   phone: '' as string,
   gstin: '' as string,
   /** The one address for help, billing, refunds and privacy requests. */

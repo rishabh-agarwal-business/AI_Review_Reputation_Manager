@@ -22,7 +22,7 @@ const FIELDS: { key: keyof Costs; label: string; hint: string; unit: 'rupees' | 
   { key: 'smsPaise', label: 'SMS, per message', hint: 'MSG91 rate on your plan.', unit: 'rupees' },
   { key: 'aiInputPerMillionPaise', label: 'AI input, per million tokens', hint: 'From your AI provider’s price page.', unit: 'rupees' },
   { key: 'aiOutputPerMillionPaise', label: 'AI output, per million tokens', hint: 'Output tokens usually cost more.', unit: 'rupees' },
-  { key: 'paymentFeePercent', label: 'Razorpay fee', hint: '18% GST on the fee is added automatically.', unit: 'percent' },
+  { key: 'paymentFeePercent', label: 'Payment gateway fee', hint: '18% GST on the fee is added automatically.', unit: 'percent' },
   { key: 'infraMonthlyPaise', label: 'Hosting, per month', hint: 'EC2 + RDS + domain + email, all in.', unit: 'rupees' },
 ];
 

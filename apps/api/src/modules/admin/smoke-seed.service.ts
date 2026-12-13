@@ -436,7 +436,7 @@ export class SmokeSeedService {
       inv.push({
         tenantId,
         number: `SMOKE/${slug}/${6 - m}`,
-        razorpayPaymentId: `smoke_${slug}_${6 - m}`,
+        gatewayPaymentId: `smoke_${slug}_${6 - m}`,
         description: `Multi-branch plan × ${BRANCHES.length}, ${issued.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}`,
         periodStart: issued,
         periodEnd: new Date(issued.getTime() + 30 * 86_400_000),

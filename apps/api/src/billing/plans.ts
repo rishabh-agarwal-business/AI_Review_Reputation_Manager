@@ -1,7 +1,7 @@
 import type { BillingOptions } from '@platform/core';
 
 /**
- * Pricing from the roadmap (prices exclude GST; Razorpay plans are created with GST included).
+ * Pricing from the roadmap (prices exclude GST; Cashfree is charged the price with GST included).
  * Limits are read with `entitlements.limits.<key>`; per-unit plans multiply by subscription quantity.
  */
 export const BILLING: BillingOptions = {

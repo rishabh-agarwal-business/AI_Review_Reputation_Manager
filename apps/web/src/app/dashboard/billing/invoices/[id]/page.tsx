@@ -22,7 +22,7 @@ interface Invoice {
   seller: Record<string, string>;
   buyer: Record<string, string | null>;
   issuedAt: string;
-  razorpayPaymentId: string;
+  gatewayPaymentId: string;
 }
 
 const d = (s: string | null) => (s ? new Date(s).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
@@ -75,7 +75,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
               <span className="text-slate">Place of supply</span> {stateName(inv.placeOfSupply)} ({inv.placeOfSupply})
             </p>
             <p>
-              <span className="text-slate">Payment ref.</span> {inv.razorpayPaymentId}
+              <span className="text-slate">Payment ref.</span> {inv.gatewayPaymentId}
             </p>
           </div>
         </section>

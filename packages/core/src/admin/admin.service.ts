@@ -79,7 +79,7 @@ export class AdminService {
     const trialEndsAt = new Date(base + days * 86_400_000);
     await this.db
       .update(subscriptions)
-      .set({ trialEndsAt, ...(s && ['cancelled', 'expired', 'halted'].includes(s.status) && !s.razorpaySubscriptionId ? { status: 'trialing' } : {}) })
+      .set({ trialEndsAt, ...(s && ['cancelled', 'expired', 'halted'].includes(s.status) && !s.gatewaySubscriptionId ? { status: 'trialing' } : {}) })
       .where(eq(subscriptions.tenantId, tenantId));
     await this.audit(actorUserId, tenantId, 'trial.extend', { days, trialEndsAt });
     return { trialEndsAt };

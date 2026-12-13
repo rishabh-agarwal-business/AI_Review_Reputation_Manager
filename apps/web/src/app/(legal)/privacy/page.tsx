@@ -37,7 +37,7 @@ export default function PrivacyPage() {
         <li>Staff details you add: name, phone number and branch.</li>
         <li>Customer details you add or that customers give on the rating page: name, mobile number, star rating and feedback message.</li>
         <li>Google Business Profile data, once you connect it: your locations, reviews and replies (see the Google section below).</li>
-        <li>Billing records: plan, payment status and invoices. Card, UPI and bank details are handled by Razorpay; we never see or store them.</li>
+        <li>Billing records: plan, payment status and invoices. Card, UPI and bank details are handled by Cashfree Payments; we never see or store them.</li>
         <li>Technical data: IP address, browser type and logs needed to keep the service secure and working.</li>
       </ul>
 
@@ -74,7 +74,7 @@ export default function PrivacyPage() {
         <li>Amazon Web Services (hosting and database, Mumbai region, India).</li>
         <li>Cloudflare (website delivery and security).</li>
         <li>Meta / WhatsApp and MSG91 (sending WhatsApp and SMS messages).</li>
-        <li>Razorpay (payments).</li>
+        <li>Cashfree Payments (payments).</li>
         <li>Our AI provider (writing reply drafts, labels and monthly summaries).</li>
         <li>Google (Business Profile and sign-in, when you connect them).</li>
       </ul>

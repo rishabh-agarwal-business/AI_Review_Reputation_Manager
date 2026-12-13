@@ -58,7 +58,7 @@ export class AdminAnalyticsService {
     return new Map(r.map((x) => [x.day, num(x.value)]));
   }
 
-  /** Monthly recurring revenue (before GST) from paid Razorpay subscriptions, by plan. */
+  /** Monthly recurring revenue (before GST) from paid Cashfree subscriptions, by plan. */
   private async mrr() {
     const subs = await this.rows<{ plan: string; interval: string; quantity: number }>(sql`
       select s.plan, s.interval, s.quantity from subscriptions s

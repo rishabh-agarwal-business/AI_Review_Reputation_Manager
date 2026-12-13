@@ -15,7 +15,7 @@ async function bootstrap() {
     await runMigrations();
   }
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
-    // rawBody is needed to verify webhook signatures (Razorpay, Meta).
+    // rawBody is needed to verify webhook signatures (Cashfree, Meta).
     rawBody: true,
     logger: new ConsoleLogger({ json, colors: !json }),
   });

@@ -54,10 +54,10 @@ SSL mode **Full (strict)**. The stack sets `TRUST_PROXY_HOPS=2` for Cloudflare +
   `node,dist/scripts/grant-admin.js,admin@ratingbadhao.in`. Sign out and in again.
 - Webhooks:
   - Meta WhatsApp → `https://ratingbadhao.in/api/webhooks/whatsapp`
-  - Razorpay → `https://ratingbadhao.in/api/webhooks/razorpay` (events: `subscription.*`)
+  - Cashfree → `https://ratingbadhao.in/api/webhooks/cashfree` (Subscriptions events, API version 2025-01-01)
 - Google OAuth client → authorised redirect URIs `https://ratingbadhao.in/api/google/callback` and `https://ratingbadhao.in/api/auth/google/callback`.
-- Razorpay plans: `RAZORPAY_KEY_ID=… RAZORPAY_KEY_SECRET=… npm run billing:create-plans -w @rrm/api`, then
-  put the printed plan ids into the `rrm/app` secret and redeploy.
+- Cashfree: no plans to create. Each subscription carries its plan (price × locations, GST included).
+  Set `CASHFREE_CLIENT_ID`, `CASHFREE_CLIENT_SECRET` and `CASHFREE_ENV`, then add the webhook above.
 
 ## Scaling later
 

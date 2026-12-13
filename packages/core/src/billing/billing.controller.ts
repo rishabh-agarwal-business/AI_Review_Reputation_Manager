@@ -1,7 +1,6 @@
 import { Body, Controller, Get, HttpCode, Logger, Param, ParseUUIDPipe, Post, Put, Query, Req } from '@nestjs/common';
 import type { RawBodyRequest } from '@nestjs/common';
 import { ForbiddenException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { SkipThrottle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { z } from 'zod';
@@ -10,7 +9,7 @@ import { ZodPipe } from '../common/zod.pipe';
 import { CryptoService } from '../crypto/crypto.service';
 import { billingEvents, Database, InjectDb } from '../database';
 import { BillingService } from './billing.service';
-import { RazorpayClient, RazorpaySubscription } from './razorpay.client';
+import { CashfreeClient } from './cashfree.client';
 
 const profileSchema = z.object({
   legalName: z.string().trim().min(2).max(160),
@@ -29,22 +28,23 @@ const subscribeSchema = z.object({
   plan: z.string().min(1),
   interval: z.enum(['monthly', 'yearly']),
   quantity: z.coerce.number().int().min(1).max(100).default(1),
+  /** Cashfree needs a mobile number for the mandate. */
+  phone: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/[\s-]/g, ''))
+    .pipe(z.string().regex(/^(\+?91)?[6-9]\d{9}$/, 'Enter a 10-digit Indian mobile number')),
 });
 const invoiceListQuery = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(10),
-});
-const verifySchema = z.object({
-  razorpay_payment_id: z.string(),
-  razorpay_subscription_id: z.string(),
-  razorpay_signature: z.string(),
 });
 
 @Controller('billing')
 export class BillingController {
   constructor(
     private readonly billing: BillingService,
-    private readonly razorpay: RazorpayClient,
+    private readonly cashfree: CashfreeClient,
   ) {}
 
   @RequireTenant()
@@ -64,11 +64,11 @@ export class BillingController {
         status: subscription.status,
         cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
         currentPeriodEnd: subscription.currentPeriodEnd,
-        hasPaymentMethod: !!subscription.razorpaySubscriptionId,
+        hasPaymentMethod: !!subscription.gatewaySubscriptionId,
       },
       profile,
       plans: this.billing.catalog(),
-      checkout: { enabled: this.razorpay.configured, keyId: this.razorpay.keyId },
+      checkout: { enabled: this.cashfree.configured, mode: this.cashfree.mode },
     };
   }
 
@@ -84,15 +84,12 @@ export class BillingController {
     return this.billing.subscribe(t.tenantId, body);
   }
 
+  /** Called when the browser comes back from Cashfree's checkout. */
   @Roles('owner')
   @HttpCode(200)
-  @Post('verify')
-  verify(@CurrentTenant() t: TenantRequestContext, @Body(new ZodPipe(verifySchema)) body: z.infer<typeof verifySchema>) {
-    return this.billing.verifyCheckout(t.tenantId, {
-      paymentId: body.razorpay_payment_id,
-      subscriptionId: body.razorpay_subscription_id,
-      signature: body.razorpay_signature,
-    });
+  @Post('refresh')
+  refresh(@CurrentTenant() t: TenantRequestContext) {
+    return this.billing.refresh(t.tenantId);
   }
 
   @Roles('owner')
@@ -115,54 +112,77 @@ export class BillingController {
   }
 }
 
-interface RazorpayWebhook {
-  event: string;
-  payload: {
-    subscription?: { entity: RazorpaySubscription };
-    payment?: { entity: { id: string; amount: number; created_at: number; status: string } };
+interface CashfreeWebhook {
+  type: string;
+  event_time?: string;
+  data?: {
+    subscription_id?: string;
+    payment_id?: string;
+    cf_payment_id?: string | number;
+    payment_amount?: number;
+    payment_status?: string;
+    payment_type?: string;
+    payment_initiated_date?: string;
+    subscription_details?: { subscription_id: string; subscription_status: string; next_schedule_date?: string | null };
+    failure_details?: { failure_reason?: string };
   };
 }
 
-/** Configure in Razorpay Dashboard → Webhooks: {API_URL}/api/webhooks/razorpay, subscription.* events. */
+/** Configure in Cashfree Dashboard → Developers → Webhooks: {API_URL}/api/webhooks/cashfree, Subscriptions events, version 2025-01-01. */
 @Public()
 @SkipThrottle()
-@Controller('webhooks/razorpay')
-export class RazorpayWebhookController {
-  private readonly logger = new Logger('RazorpayWebhook');
+@Controller('webhooks/cashfree')
+export class CashfreeWebhookController {
+  private readonly logger = new Logger('CashfreeWebhook');
 
   constructor(
     @InjectDb() private readonly db: Database,
     private readonly billing: BillingService,
+    private readonly cashfree: CashfreeClient,
     private readonly crypto: CryptoService,
-    private readonly config: ConfigService,
   ) {}
 
   @Post()
   @HttpCode(200)
   async receive(@Req() req: RawBodyRequest<Request>) {
-    const secret = this.config.get<string>('RAZORPAY_WEBHOOK_SECRET');
-    const signature = String(req.headers['x-razorpay-signature'] ?? '');
-    if (!secret || !req.rawBody || !this.crypto.verifyHmacSha256(req.rawBody, secret, signature)) {
+    const secret = this.cashfree.webhookSecret;
+    const signature = String(req.headers['x-webhook-signature'] ?? '');
+    const timestamp = String(req.headers['x-webhook-timestamp'] ?? '');
+    // Signed as base64(HMAC-SHA256(timestamp + raw body)).
+    if (!secret || !req.rawBody || !timestamp || !this.crypto.verifyHmacSha256(timestamp + req.rawBody.toString('utf8'), secret, signature, 'base64')) {
       throw new ForbiddenException('Invalid signature');
     }
-    const body = req.body as RazorpayWebhook;
-    const eventId = String(req.headers['x-razorpay-event-id'] ?? '');
-    if (eventId) {
-      const inserted = await this.db
-        .insert(billingEvents)
-        .values({ id: eventId, type: body.event, payload: body })
-        .onConflictDoNothing()
-        .returning({ id: billingEvents.id });
-      if (!inserted.length) return { ok: true, duplicate: true };
-    }
+    const body = req.body as CashfreeWebhook;
+    // Cashfree sends no event id; the signed body itself identifies a delivery, so retries are ignored.
+    const eventId = `cf_${this.crypto.sha256(req.rawBody.toString('utf8')).slice(0, 40)}`;
+    const inserted = await this.db
+      .insert(billingEvents)
+      .values({ id: eventId, type: body.type, payload: body })
+      .onConflictDoNothing()
+      .returning({ id: billingEvents.id });
+    if (!inserted.length) return { ok: true, duplicate: true };
 
-    const sub = body.payload.subscription?.entity;
-    if (sub && body.event.startsWith('subscription.')) {
-      await this.billing.syncFromRazorpay(sub);
-      if (body.event === 'subscription.charged' && body.payload.payment?.entity) {
-        const inv = await this.billing.recordCharge(sub, body.payload.payment.entity);
-        if (inv) this.logger.log(`Invoice ${inv.number} issued for ${sub.id}`);
+    const d = body.data ?? {};
+    if (body.type === 'SUBSCRIPTION_STATUS_CHANGED' && d.subscription_details) {
+      await this.billing.syncFromCashfree(d.subscription_details);
+    } else if (body.type === 'SUBSCRIPTION_PAYMENT_SUCCESS' && d.subscription_id && d.payment_status === 'SUCCESS' && d.payment_type !== 'AUTH') {
+      const paymentId = String(d.cf_payment_id ?? d.payment_id ?? '');
+      const paidAt = d.payment_initiated_date ? new Date(d.payment_initiated_date) : new Date();
+      if (paymentId && typeof d.payment_amount === 'number' && d.payment_amount > 1) {
+        const inv = await this.billing.recordCharge({
+          subscriptionId: d.subscription_id,
+          paymentId,
+          amountRupees: d.payment_amount,
+          paidAt: Number.isNaN(paidAt.getTime()) ? new Date() : paidAt,
+        });
+        if (inv) this.logger.log(`Invoice ${inv.number} issued for ${d.subscription_id}`);
       }
+    } else if (body.type === 'SUBSCRIPTION_PAYMENT_FAILED' && d.subscription_id) {
+      this.logger.warn(`Charge failed for ${d.subscription_id}: ${d.failure_details?.failure_reason ?? 'no reason given'}`);
+      await this.billing.markPaymentFailed(d.subscription_id);
+    } else if (body.type === 'SUBSCRIPTION_AUTH_STATUS' && d.subscription_id) {
+      // The customer finished checkout; fetch the real state rather than trusting the event alone.
+      await this.billing.refreshByGatewayId(d.subscription_id);
     }
     return { ok: true };
   }

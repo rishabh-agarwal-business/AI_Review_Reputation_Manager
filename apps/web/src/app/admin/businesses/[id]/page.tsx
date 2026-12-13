@@ -33,7 +33,7 @@ interface Detail {
     currentPeriodStart: string | null;
     currentPeriodEnd: string | null;
     cancelAtPeriodEnd: boolean;
-    razorpaySubscriptionId: string | null;
+    gatewaySubscriptionId: string | null;
   };
   google: { email: string | null; status: string; error: string | null } | null;
   members: { id: string; name: string; email: string; phone: string | null; role: string; lastLoginAt: string | null; blocked: boolean; joinedAt: string }[];
@@ -87,7 +87,7 @@ export default function AdminBusiness() {
   if (!b) return <PageSkeleton />;
   const s = b.subscription;
   const state = STATE_LABEL[b.status === 'suspended' ? 'suspended' : (s?.state ?? 'none')] ?? STATE_LABEL.none!;
-  const paidByRazorpay = !!s?.razorpaySubscriptionId && ['active', 'past_due', 'pending'].includes(s.status);
+  const paidOnline = !!s?.gatewaySubscriptionId && ['active', 'past_due', 'pending'].includes(s.status);
 
   return (
     <div className="space-y-5">
@@ -114,7 +114,7 @@ export default function AdminBusiness() {
         <button className="btn-secondary py-2 text-sm" onClick={() => setDialog('trial')}>
           Extend trial
         </button>
-        <button className="btn-secondary py-2 text-sm" onClick={() => setDialog('plan')} disabled={paidByRazorpay} title={paidByRazorpay ? 'Pays through Razorpay' : undefined}>
+        <button className="btn-secondary py-2 text-sm" onClick={() => setDialog('plan')} disabled={paidOnline} title={paidOnline ? 'Pays online through Cashfree' : undefined}>
           Give free access
         </button>
         {s?.state === 'complimentary' && (
@@ -164,7 +164,7 @@ export default function AdminBusiness() {
               {s.trialEndsAt && <Row k="Trial ends">{date(s.trialEndsAt)}</Row>}
               {s.currentPeriodEnd && <Row k={s.state === 'complimentary' ? 'Free until' : 'Renews'}>{date(s.currentPeriodEnd)}</Row>}
               {s.cancelAtPeriodEnd && <Row k="Cancelling">at the end of this period</Row>}
-              <Row k="Razorpay">{s.razorpaySubscriptionId ?? 'none'}</Row>
+              <Row k="Cashfree">{s.gatewaySubscriptionId ?? 'none'}</Row>
             </dl>
           ) : (
             <p className="text-sm text-slate">No plan yet.</p>
