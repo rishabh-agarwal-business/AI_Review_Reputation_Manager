@@ -1,4 +1,6 @@
-import type { InputHTMLAttributes, ReactNode } from 'react';
+'use client';
+
+import { type InputHTMLAttributes, type ReactNode, useEffect, useState } from 'react';
 
 interface Props extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
@@ -7,14 +9,29 @@ interface Props extends InputHTMLAttributes<HTMLInputElement> {
   error?: string;
 }
 
-export function Field({ label, name, hint, error, ...input }: Props) {
+export function Field({ label, name, hint, error: serverError, onChange, ...input }: Props) {
+  // Hide the error as soon as the person edits the field; a new submit can bring it back.
+  const [edited, setEdited] = useState(false);
+  useEffect(() => setEdited(false), [serverError]);
+  const error = edited ? undefined : serverError;
   const describedBy = error ? `${name}-error` : hint ? `${name}-hint` : undefined;
   return (
     <div>
       <label htmlFor={name} className="label">
         {label}
       </label>
-      <input id={name} name={name} className="field" aria-invalid={!!error} aria-describedby={describedBy} {...input} />
+      <input
+        id={name}
+        name={name}
+        className="field"
+        aria-invalid={!!error}
+        aria-describedby={describedBy}
+        onChange={(e) => {
+          if (error) setEdited(true);
+          onChange?.(e);
+        }}
+        {...input}
+      />
       {error ? (
         <p id={`${name}-error`} className="mt-1 text-sm text-chilli">
           {error}
