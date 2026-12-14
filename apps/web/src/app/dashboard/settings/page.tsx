@@ -4,6 +4,7 @@ import { BUSINESS_CATEGORIES } from '@platform/shared';
 import Link from 'next/link';
 import { ChangeEvent, FormEvent, useState } from 'react';
 import useSWR from 'swr';
+import { VerificationSection } from '@/components/Verification';
 import { PhoneField } from '@/components/PhoneField';
 import { Field, FormError } from '@/components/Field';
 import { api, ApiError, fetcher, fieldErrors } from '@/lib/api';
@@ -158,6 +159,8 @@ export default function SettingsPage() {
           )}
         </div>
       </form>
+
+      <VerificationSection />
 
       <section aria-labelledby="google-h">
         <h2 id="google-h" className="text-xl">

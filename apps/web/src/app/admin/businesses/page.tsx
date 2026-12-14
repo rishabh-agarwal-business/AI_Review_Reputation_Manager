@@ -20,6 +20,8 @@ interface Row {
   category: string | null;
   city: string | null;
   onboarded: boolean;
+  verified: boolean;
+  verificationRequested: boolean;
   planName: string | null;
   state: string;
   trialEndsAt: string | null;
@@ -41,6 +43,7 @@ const FILTERS = [
   ['lapsed', 'Lapsed'],
   ['suspended', 'Suspended'],
   ['test', 'Test'],
+  ['unverified', 'Not verified'],
 ] as const;
 type Filter = (typeof FILTERS)[number][0];
 
@@ -163,12 +166,13 @@ export default function AdminBusinesses() {
   );
 }
 
-function StateChip({ b }: { b: Pick<Row, 'state' | 'isTest'> }) {
+function StateChip({ b }: { b: Pick<Row, 'state' | 'isTest' | 'verified' | 'verificationRequested'> }) {
   const s = STATE_LABEL[b.state] ?? STATE_LABEL.none!;
   return (
     <span className="inline-flex flex-wrap gap-1">
       <Chip tone={s.tone === 'warn' ? 'warn' : s.tone}>{s.label}</Chip>
       {b.isTest && <Chip tone="muted">Test</Chip>}
+      {!b.verified && <Chip tone="warn">{b.verificationRequested ? 'Wants verifying' : 'Not verified'}</Chip>}
     </span>
   );
 }

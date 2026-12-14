@@ -164,6 +164,9 @@ export class SmokeSeedService {
       replySignature: 'Team Sharma Dental Care',
       autoReplyPositive: true,
       onboardingCompletedAt: new Date(Date.now() - DAYS * 86_400_000),
+      verifiedAt: new Date(),
+      verifiedBy: 'admin',
+      verificationNote: 'Smoke-test business',
       createdAt: new Date(Date.now() - DAYS * 86_400_000),
     });
     const now = new Date();

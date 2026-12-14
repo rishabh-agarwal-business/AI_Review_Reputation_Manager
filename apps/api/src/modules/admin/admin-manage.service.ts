@@ -25,7 +25,7 @@ import { PlacesClient } from '../places/places.client';
 type Row = Record<string, unknown>;
 const num = (v: unknown) => (v == null ? 0 : Number(v));
 
-export type BusinessFilter = 'all' | 'trial' | 'paying' | 'complimentary' | 'past_due' | 'lapsed' | 'suspended' | 'test';
+export type BusinessFilter = 'all' | 'trial' | 'paying' | 'complimentary' | 'past_due' | 'lapsed' | 'suspended' | 'test' | 'unverified';
 export type UserFilter = 'all' | 'admins' | 'blocked' | 'no_business';
 
 /** How long the "set your password" link for an account made by an admin stays valid. */
@@ -79,11 +79,19 @@ export class AdminManageService {
     const like = q.search ? `%${q.search}%` : null;
     const where = sql`where true
       ${like ? sql`and (t.name ilike ${like} or b.city ilike ${like} or exists (select 1 from memberships m join users u on u.id = m.user_id where m.tenant_id = t.id and (u.email ilike ${like} or u.name ilike ${like} or u.phone ilike ${like})))` : sql``}
-      ${q.filter === 'test' ? sql`and t.is_test` : q.filter === 'all' ? sql`` : sql`and not t.is_test and ${PLAN_STATE} = ${q.filter}`}`;
+      ${
+        q.filter === 'test'
+          ? sql`and t.is_test`
+          : q.filter === 'all'
+            ? sql``
+            : q.filter === 'unverified'
+              ? sql`and b.verified_at is null`
+              : sql`and not t.is_test and ${PLAN_STATE} = ${q.filter}`
+      }`;
     const from = sql`from tenants t left join subscriptions s on s.tenant_id = t.id left join businesses b on b.tenant_id = t.id`;
     const [items, [total]] = await Promise.all([
       this.rows(sql`
-        select t.id, t.name, t.status, t.is_test, t.created_at, b.category, b.city, b.onboarding_completed_at,
+        select t.id, t.name, t.status, t.is_test, t.created_at, b.category, b.city, b.onboarding_completed_at, b.verified_at, b.verification_requested_at,
           s.plan, s.status as sub_status, s.interval, s.quantity, s.trial_ends_at, s.current_period_end, ${PLAN_STATE} as state,
           (select u.email from memberships m join users u on u.id = m.user_id where m.tenant_id = t.id and m.role = 'owner' order by m.created_at limit 1) as owner_email,
           (select u.name from memberships m join users u on u.id = m.user_id where m.tenant_id = t.id and m.role = 'owner' order by m.created_at limit 1) as owner_name,
@@ -105,6 +113,8 @@ export class AdminManageService {
         category: r.category as string | null,
         city: r.city as string | null,
         onboarded: !!r.onboarding_completed_at,
+        verified: !!r.verified_at,
+        verificationRequested: !r.verified_at && !!r.verification_requested_at,
         plan: r.plan as string | null,
         planName: r.plan ? (this.billing.plans[String(r.plan)]?.name ?? String(r.plan)) : null,
         subscriptionStatus: r.sub_status as string | null,
@@ -127,7 +137,8 @@ export class AdminManageService {
   async business(id: string) {
     const [t] = await this.rows(sql`
       select t.*, b.category, b.city, b.owner_whatsapp, b.gstin, b.logo_url, b.reply_tone, b.reply_language, b.auto_reply_positive,
-        b.onboarding_completed_at, ${PLAN_STATE} as state,
+        b.onboarding_completed_at, b.verified_at, b.verified_by, b.verification_note, b.verification_requested_at, b.verification_request_note,
+        ${PLAN_STATE} as state,
         s.plan, s.status as sub_status, s.interval, s.quantity, s.trial_ends_at, s.current_period_start, s.current_period_end,
         s.cancel_at_period_end, s.gateway_subscription_id,
         g.google_email, g.status as google_status, g.last_error as google_error
@@ -181,6 +192,13 @@ export class AdminManageService {
         replyLanguage: t.reply_language as string | null,
         autoReplyPositive: !!t.auto_reply_positive,
         onboardedAt: t.onboarding_completed_at,
+      },
+      verification: {
+        verifiedAt: t.verified_at as string | null,
+        verifiedBy: t.verified_by as string | null,
+        note: t.verification_note as string | null,
+        requestedAt: t.verification_requested_at as string | null,
+        requestNote: t.verification_request_note as string | null,
       },
       subscription: t.plan
         ? {
@@ -287,6 +305,16 @@ export class AdminManageService {
     await this.admin.audit(actor, id, 'plan.end');
   }
 
+  /** Approves (or withdraws) a business as really run by its account, with how staff checked it. */
+  async setVerified(actor: string, id: string, input: { verified: boolean; note?: string }) {
+    const set = input.verified
+      ? { verifiedAt: new Date(), verifiedBy: 'admin' as const, verificationNote: input.note?.trim() || 'Approved by staff' }
+      : { verifiedAt: null, verifiedBy: null, verificationNote: input.note?.trim() || null, verificationRequestedAt: null };
+    const rows = await this.db.update(businesses).set(set).where(eq(businesses.tenantId, id)).returning({ id: businesses.tenantId });
+    if (!rows.length) throw new NotFoundException('Business not found');
+    await this.admin.audit(actor, id, input.verified ? 'business.verify' : 'business.unverify', { note: input.note ?? null });
+  }
+
   async setTest(actor: string, id: string, isTest: boolean) {
     await this.db.update(tenants).set({ isTest }).where(eq(tenants.id, id));
     await this.admin.audit(actor, id, isTest ? 'business.mark_test' : 'business.unmark_test');
@@ -333,6 +361,10 @@ export class AdminManageService {
         city: input.city,
         ownerWhatsapp: input.ownerWhatsapp,
         gstin: input.gstin,
+        // Added by staff after the Google Maps or written check below, so it is verified from the start.
+        verifiedAt: new Date(),
+        verifiedBy: 'admin',
+        verificationNote: place ? `Found on Google Maps: ${place.name}` : `Checked by staff: ${input.verificationNote!.trim()}`,
       });
       await tx.insert(locations).values({
         tenantId: t!.id,

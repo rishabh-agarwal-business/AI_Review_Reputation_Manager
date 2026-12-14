@@ -23,6 +23,17 @@ export const businesses = pgTable('businesses', {
   /** Post AI replies to new 4–5 star reviews automatically (Growth plan). */
   autoReplyPositive: boolean('auto_reply_positive').notNull().default(false),
   onboardingCompletedAt: timestamp('onboarding_completed_at', { withTimezone: true }),
+  /**
+   * Proof that the people running this account really run the business. Until set, the business can be
+   * set up but can't send review requests, and its public review page stays off.
+   */
+  verifiedAt: timestamp('verified_at', { withTimezone: true }),
+  /** google: connected the Google profile; admin: approved or added by platform staff; existing: before checks began. */
+  verifiedBy: text('verified_by', { enum: ['google', 'admin', 'existing'] }),
+  verificationNote: text('verification_note'),
+  /** The owner asked platform staff to approve, with how they own the business. */
+  verificationRequestedAt: timestamp('verification_requested_at', { withTimezone: true }),
+  verificationRequestNote: text('verification_request_note'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

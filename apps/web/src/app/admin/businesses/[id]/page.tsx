@@ -22,6 +22,7 @@ interface Detail {
   isTest: boolean;
   createdAt: string;
   profile: { category: string | null; city: string | null; ownerWhatsapp: string | null; gstin: string | null; logoUrl: string | null; replyTone: string | null; replyLanguage: string | null; autoReplyPositive: boolean; onboardedAt: string | null };
+  verification: { verifiedAt: string | null; verifiedBy: string | null; note: string | null; requestedAt: string | null; requestNote: string | null };
   subscription: null | {
     plan: string;
     planName: string;
@@ -45,7 +46,7 @@ interface Detail {
   audit: { action: string; meta: Record<string, unknown> | null; createdAt: string; actor: string | null }[];
 }
 
-type Dialog = null | 'trial' | 'plan' | 'endPlan' | 'suspend' | 'activate' | 'delete' | 'member' | 'test';
+type Dialog = null | 'trial' | 'plan' | 'endPlan' | 'suspend' | 'activate' | 'delete' | 'member' | 'test' | 'verify' | 'unverify';
 
 const PLANS = [
   { value: 'starter', label: 'Starter' },
@@ -102,6 +103,7 @@ export default function AdminBusiness() {
             {b.isTest && <Chip tone="muted">Test business</Chip>}
             <span>Joined {date(b.createdAt)}</span>
             {!b.profile.onboardedAt && <span className="text-chilli">Setup not finished</span>}
+            {b.verification.verifiedAt ? <Chip tone="good">Verified</Chip> : <Chip tone="warn">{b.verification.requestedAt ? 'Asked to be verified' : 'Not verified'}</Chip>}
           </span>
         }
       >
@@ -141,6 +143,38 @@ export default function AdminBusiness() {
           Delete business
         </button>
       </div>
+
+      <Card title="Verification">
+        {b.verification.verifiedAt ? (
+          <div className="flex flex-wrap items-start justify-between gap-3 text-sm">
+            <p>
+              Verified on {date(b.verification.verifiedAt)}{' '}
+              {b.verification.verifiedBy === 'google' ? 'by connecting Google' : b.verification.verifiedBy === 'admin' ? 'by staff' : '(existed before checks began)'}
+              {b.verification.note && <span className="block text-slate">{b.verification.note}</span>}
+            </p>
+            <button className="btn-secondary py-2 text-sm" onClick={() => setDialog('unverify')}>
+              Withdraw verification
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-start justify-between gap-3 text-sm">
+            <div className="max-w-prose">
+              <p>Not verified: it can’t send review requests and its review page is off.</p>
+              {b.verification.requestedAt ? (
+                <p className="mt-1 text-slate">
+                  Asked on {date(b.verification.requestedAt)}: “{b.verification.requestNote}”. Check it (call {b.profile.ownerWhatsapp ?? 'the owner'}, look at the
+                  GST or licence, or find it on Google Maps) before approving.
+                </p>
+              ) : (
+                <p className="mt-1 text-slate">The owner hasn’t asked yet. Connecting Google verifies it automatically.</p>
+              )}
+            </div>
+            <button className="btn-primary py-2 text-sm" onClick={() => setDialog('verify')}>
+              Verify business
+            </button>
+          </div>
+        )}
+      </Card>
 
       <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Kpi label="Requests sent" value={b.stats.requests} note={`${n(b.stats.requests30d)} in 30 days, ${n(b.stats.wentToGoogle)} to Google`} />
@@ -319,6 +353,25 @@ export default function AdminBusiness() {
         title={`Reactivate ${b.name}?`}
         confirmLabel="Reactivate"
         onConfirm={() => run(() => api(`/admin/tenants/${b.id}/status`, { body: { status: 'active' } }), 'Business reactivated')}
+        onClose={() => setDialog(null)}
+      />
+      <ConfirmDialog
+        open={dialog === 'verify'}
+        title="Verify this business?"
+        body="Only if you’ve checked that this account really runs the business. It can then send review requests in its name, and its review page goes live."
+        confirmLabel="Verify"
+        field={{ label: 'How you checked (saved in the audit log)', placeholder: 'Called the owner on 98765 43210, matched GST 05ABCDE1234F1Z5', multiline: true }}
+        onConfirm={(note) => run(() => api(`/admin/businesses/${b.id}/verify`, { body: { verified: true, note } }), 'Business verified')}
+        onClose={() => setDialog(null)}
+      />
+      <ConfirmDialog
+        open={dialog === 'unverify'}
+        title="Withdraw verification?"
+        body="Review requests stop and its review page goes offline until it’s verified again."
+        confirmLabel="Withdraw"
+        danger
+        field={{ label: 'Reason (saved in the audit log)', multiline: true }}
+        onConfirm={(note) => run(() => api(`/admin/businesses/${b.id}/verify`, { body: { verified: false, note } }), 'Verification withdrawn')}
         onClose={() => setDialog(null)}
       />
       <ConfirmDialog

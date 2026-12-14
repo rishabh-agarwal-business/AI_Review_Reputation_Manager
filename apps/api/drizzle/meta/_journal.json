@@ -50,6 +50,13 @@
       "when": 1797185344350,
       "tag": "0006_cashfree_gateway_ids",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797270819260,
+      "tag": "0007_business_verification",
+      "breakpoints": true
     }
   ]
 }

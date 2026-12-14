@@ -8,6 +8,7 @@ import { Mark } from '@/components/Stars';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { api, fetcher } from '@/lib/api';
 import { useSession } from '@/lib/session';
+import { VerificationBanner } from '@/components/Verification';
 
 const ICONS = {
   home: 'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z',
@@ -128,6 +129,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <main id="main" className="mx-auto max-w-6xl px-3.5 pt-5 pb-28 sm:px-6 md:pt-8 md:pb-12 lg:px-10">
           <TrialBanner e={billing?.entitlements} />
+          {tenant && !tenant.support && <VerificationBanner />}
           <div key={path} className="page-enter">
             {children}
           </div>

@@ -10,7 +10,7 @@ const rangeQuery = z.object({ days: z.coerce.number().int().refine((d) => [7, 30
 const paged = { page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(100).default(25) };
 const businessesQuery = z.object({
   search: z.string().trim().max(100).optional(),
-  filter: z.enum(['all', 'trial', 'paying', 'complimentary', 'past_due', 'lapsed', 'suspended', 'test']).default('all'),
+  filter: z.enum(['all', 'trial', 'paying', 'complimentary', 'past_due', 'lapsed', 'suspended', 'test', 'unverified']).default('all'),
   ...paged,
 });
 const usersQuery = z.object({ search: z.string().trim().max(100).optional(), filter: z.enum(['all', 'admins', 'blocked', 'no_business']).default('all'), ...paged });
@@ -50,6 +50,7 @@ const createBusinessSchema = z.object({
 const placesQuery = z.object({ q: z.string().trim().min(3).max(150) });
 const deleteBusinessSchema = z.object({ confirm: z.string().min(1) });
 const testSchema = z.object({ isTest: z.boolean() });
+const verifySchema = z.object({ verified: z.boolean(), note: z.string().trim().max(500).optional() });
 const userPatch = z
   .object({
     name: z.string().trim().min(1).max(100),
@@ -129,6 +130,12 @@ export class ProductAdminController {
   @Post('businesses/:id/plan/end')
   endPlan(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.manage.endPlan(u.userId, id);
+  }
+
+  @HttpCode(204)
+  @Post('businesses/:id/verify')
+  setVerified(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(verifySchema)) body: z.infer<typeof verifySchema>) {
+    return this.manage.setVerified(u.userId, id, body);
   }
 
   @HttpCode(204)

@@ -1,10 +1,10 @@
-import { ConflictException, Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { CryptoService, Database, InjectDb, MessagingService, OutboundMessage, tenants } from '@platform/core';
 import type { CreateReviewRequestInput, RequestStatus } from '@platform/shared';
 import { and, desc, eq, gte, inArray, ne, sql } from 'drizzle-orm';
 import { PlanLimits } from '../../billing/plan-limits';
-import { locations, reviewRequests, staff } from '../../db';
+import { businesses, locations, reviewRequests, staff } from '../../db';
 
 const DEDUPE_DAYS = 30;
 const RANK: Record<RequestStatus, number> = {
@@ -45,6 +45,16 @@ export class RequestsService implements OnModuleInit {
       .where(and(eq(locations.tenantId, tenantId), eq(locations.id, input.locationId)))
       .limit(1);
     if (!loc) throw new NotFoundException('Branch not found');
+    // Messages go out in the business's name, so only to businesses shown to be run by this account.
+    const [biz] = await this.db.select({ verifiedAt: businesses.verifiedAt }).from(businesses).where(eq(businesses.tenantId, tenantId)).limit(1);
+    if (!biz?.verifiedAt) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        code: 'NOT_VERIFIED',
+        message:
+          'Your business isn’t verified yet, so review requests can’t be sent in its name. Connect your Google Business Profile, or ask us to verify it (Settings → Verification).',
+      });
+    }
     await this.limits.assertCanSendRequest(tenantId);
 
     if (!input.force) {

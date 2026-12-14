@@ -72,6 +72,18 @@ export class BusinessService {
     };
   }
 
+  /** The owner asks platform staff to verify the business, saying how they run it. */
+  async requestVerification(tenantId: string, note: string) {
+    const [biz] = await this.db.select({ verifiedAt: businesses.verifiedAt }).from(businesses).where(eq(businesses.tenantId, tenantId)).limit(1);
+    if (!biz) throw new NotFoundException('Business not found');
+    if (biz.verifiedAt) throw new BadRequestException('Your business is already verified.');
+    await this.db
+      .update(businesses)
+      .set({ verificationRequestedAt: new Date(), verificationRequestNote: note.trim() })
+      .where(eq(businesses.tenantId, tenantId));
+    return this.get(tenantId);
+  }
+
   async update(tenantId: string, input: UpdateBusinessInput) {
     const { name, ...profile } = input;
     if (profile.autoReplyPositive) await this.limits.assertFeature(tenantId, 'autoReplies', 'Auto-replies');

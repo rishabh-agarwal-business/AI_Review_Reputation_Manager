@@ -36,12 +36,31 @@ d('Auth and tenant isolation', () => {
       .post('/api/auth/signup')
       .send({ name, email: `${name.toLowerCase()}-${suffix}@example.com`, password: 'password123' })
       .expect(201);
-    await agent
+    const created = await agent
       .post('/api/business')
       .send({ name: `${name} Clinic`, category: 'clinic', city: 'Rudrapur', ownerWhatsapp: '+919999999999' })
       .expect(201);
+    // New businesses can't send requests until verified; these tests are about isolation, so verify directly.
+    const { DB } = await import('@platform/core');
+    const { businesses } = await import('../src/db');
+    const { eq } = await import('drizzle-orm');
+    await app
+      .get(DB)
+      .update(businesses)
+      .set({ verifiedAt: new Date(), verifiedBy: 'admin' })
+      .where(eq(businesses.tenantId, created.body.tenantId));
     return agent;
   }
+
+  it('blocks review requests until the business is verified', async () => {
+    const agent = request.agent(app.getHttpServer());
+    await agent.post('/api/auth/signup').send({ name: 'Unverified', email: `unverified-${suffix}@example.com`, password: 'password123' }).expect(201);
+    await agent.post('/api/business').send({ name: 'Unverified Clinic', category: 'clinic', city: 'Rudrapur', ownerWhatsapp: '9999999999' }).expect(201);
+    const loc = (await agent.get('/api/locations').expect(200)).body[0];
+    const res = await agent.post('/api/review-requests').send({ locationId: loc.id, phone: '9876500009' }).expect(403);
+    expect(res.body.code).toBe('NOT_VERIFIED');
+    await request(app.getHttpServer()).post(`/api/public/funnel/${loc.slug}/visits`).expect(404);
+  });
 
   it('rejects unauthenticated access and bad passwords', async () => {
     await request(app.getHttpServer()).get('/api/business').expect(401);

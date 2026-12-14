@@ -39,7 +39,7 @@ function Funnel({ slug }: { slug: string }) {
     if (params.get('src')) qs.set('src', params.get('src')!);
     api<PageData>(`/public/funnel/${encodeURIComponent(slug)}/visits?${qs}`, { method: 'POST' })
       .then(setData)
-      .catch((e) => setError(e instanceof ApiError && e.status === 404 ? 'This review page doesn’t exist.' : 'Couldn’t load this page. Check your connection and try again.'));
+      .catch((e) => setError(e instanceof ApiError && e.status === 404 ? e.message : 'Couldn’t load this page. Check your connection and try again.'));
   }, [slug, params]);
 
   async function rate(value: number) {

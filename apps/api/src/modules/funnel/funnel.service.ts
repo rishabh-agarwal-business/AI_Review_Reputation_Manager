@@ -31,6 +31,7 @@ export class FunnelService {
         tenantStatus: tenants.status,
         logoUrl: businesses.logoUrl,
         category: businesses.category,
+        verifiedAt: businesses.verifiedAt,
       })
       .from(locations)
       .innerJoin(tenants, eq(tenants.id, locations.tenantId))
@@ -38,6 +39,8 @@ export class FunnelService {
       .where(eq(locations.slug, slug))
       .limit(1);
     if (!row || row.tenantStatus !== 'active') throw new NotFoundException('This review page does not exist');
+    // A page in a business's name only goes live once the business is verified.
+    if (!row.verifiedAt) throw new NotFoundException('This review page isn’t live yet. The business is still being verified.');
 
     let request = opts.token ? await this.requests.findByToken(opts.token) : null;
     if (request && request.locationId !== row.locationId) request = null;

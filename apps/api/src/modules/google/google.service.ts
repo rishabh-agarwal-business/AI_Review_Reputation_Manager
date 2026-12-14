@@ -2,7 +2,8 @@ import { BadGatewayException, BadRequestException, ConflictException, Injectable
 import { Database, InjectDb } from '@platform/core';
 import type { LinkGoogleLocationInput } from '@platform/shared';
 import { and, eq, ne } from 'drizzle-orm';
-import { locations } from '../../db';
+import { businesses, locations } from '../../db';
+import { isNull } from 'drizzle-orm';
 import { GbpApiError, GbpClient } from './gbp.client';
 import { GoogleAuthError } from './google-oauth.service';
 
@@ -73,6 +74,11 @@ export class GoogleService {
       })
       .where(and(eq(locations.tenantId, tenantId), eq(locations.id, input.locationId)))
       .returning();
+    // Google only lets owners and managers of a listing link it, which proves who runs the business.
+    await this.db
+      .update(businesses)
+      .set({ verifiedAt: new Date(), verifiedBy: 'google', verificationNote: `Linked Google listing ${input.googleLocationName}` })
+      .where(and(eq(businesses.tenantId, tenantId), isNull(businesses.verifiedAt)));
     return row!;
   }
 

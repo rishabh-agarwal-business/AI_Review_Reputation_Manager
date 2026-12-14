@@ -11,6 +11,10 @@ export interface Business {
   replySignature: string | null;
   autoReplyPositive: boolean;
   onboardingCompletedAt: string | null;
+  verifiedAt: string | null;
+  verifiedBy: 'google' | 'admin' | 'existing' | null;
+  verificationRequestedAt: string | null;
+  verificationRequestNote: string | null;
   google: { connected: boolean; email?: string | null; status?: string };
   counts: { locations: number; staff: number };
 }

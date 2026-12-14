@@ -15,6 +15,11 @@ import {
 import { createBusinessSchema, updateBusinessSchema } from '@platform/shared';
 import type { CreateBusinessInput, UpdateBusinessInput } from '@platform/shared';
 import type { Request, Response } from 'express';
+import { z } from 'zod';
+
+const verificationRequestSchema = z.object({
+  note: z.string().trim().min(10, 'Tell us in a sentence how you run this business').max(1000),
+});
 import { BusinessService } from './business.service';
 
 @Controller('business')
@@ -43,6 +48,12 @@ export class BusinessController {
   @Get()
   get(@CurrentTenant() t: TenantRequestContext) {
     return this.business.get(t.tenantId);
+  }
+
+  @Roles('owner', 'admin')
+  @Post('verification-request')
+  requestVerification(@CurrentTenant() t: TenantRequestContext, @Body(new ZodPipe(verificationRequestSchema)) body: { note: string }) {
+    return this.business.requestVerification(t.tenantId, body.note);
   }
 
   @Roles('owner', 'admin')
