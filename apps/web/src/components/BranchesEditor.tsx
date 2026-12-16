@@ -7,6 +7,7 @@ import { Field, FormError } from '@/components/Field';
 import { api, ApiError, fetcher, fieldErrors } from '@/lib/api';
 import type { Location } from '@/lib/types';
 import { mapsLinks } from '@platform/shared';
+import { PlaceFinder } from '@/components/PlaceFinder';
 
 export function BranchesEditor() {
   const { data, mutate } = useSWR<Location[]>('/locations', fetcher);
@@ -41,6 +42,18 @@ export function BranchesEditor() {
       await mutate();
     } catch (err) {
       setError(err instanceof ApiError ? (err.issues?.[0]?.message ?? err.message) : 'Could not save the branch.');
+    }
+  }
+
+  /** Picking the branch on Google Maps fills its review link, map pin and (if empty) address. */
+  async function linkPlace(id: string, placeId: string) {
+    setError(null);
+    try {
+      await api(`/locations/${id}`, { method: 'PATCH', body: { googlePlaceId: placeId } });
+      setEditing(null);
+      await mutate();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not link the Google listing.');
     }
   }
 
@@ -111,6 +124,18 @@ export function BranchesEditor() {
                   <span className="label">Address</span>
                   <input name="address" className="field mt-1" defaultValue={b.address ?? ''} placeholder="Shop 4, Civil Lines, Rudrapur" autoComplete="street-address" />
                 </label>
+                {!b.googleLocationName && (
+                  <div className="sm:col-span-2">
+                    <p className="label">Find on Google Maps</p>
+                    <p className="hint mb-2 mt-0">Pick this branch’s listing to fill the review link and map pin, or paste the link below.</p>
+                    <PlaceFinder
+                      endpoint="/places/search"
+                      selected={null}
+                      onSelect={(p) => p && void linkPlace(b.id, p.placeId)}
+                      suggest={() => [b.name, b.address].filter(Boolean).join(' ')}
+                    />
+                  </div>
+                )}
                 <label className="block sm:col-span-2">
                   <span className="label">Google review link</span>
                   <input

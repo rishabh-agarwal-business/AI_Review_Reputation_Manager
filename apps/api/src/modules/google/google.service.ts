@@ -3,7 +3,7 @@ import { Database, InjectDb } from '@platform/core';
 import type { LinkGoogleLocationInput } from '@platform/shared';
 import { and, eq, ne } from 'drizzle-orm';
 import { businesses, locations } from '../../db';
-import { isNull } from 'drizzle-orm';
+import { isNull, sql } from 'drizzle-orm';
 import { GbpApiError, GbpClient } from './gbp.client';
 import { GoogleAuthError } from './google-oauth.service';
 
@@ -61,6 +61,8 @@ export class GoogleService {
 
     const loc = await this.wrap(() => this.gbp.getLocation(tenantId, input.googleLocationName));
     const placeId = loc.metadata?.placeId ?? null;
+    const a = loc.storefrontAddress;
+    const googleAddress = a ? [...(a.addressLines ?? []), a.locality, a.postalCode].filter(Boolean).join(', ') || null : null;
     const reviewUrl =
       loc.metadata?.newReviewUri ?? (placeId ? `https://search.google.com/local/writereview?placeid=${placeId}` : null);
 
@@ -71,6 +73,8 @@ export class GoogleService {
         googleLocationName: input.googleLocationName,
         googlePlaceId: placeId,
         googleReviewUrl: reviewUrl,
+        // Fill the branch address from Google when the owner hasn't typed one, for the Directions button.
+        ...(googleAddress ? { address: sql`coalesce(nullif(trim(${locations.address}), ''), ${googleAddress})` } : {}),
       })
       .where(and(eq(locations.tenantId, tenantId), eq(locations.id, input.locationId)))
       .returning();

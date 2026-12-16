@@ -56,9 +56,15 @@ export class LocationsService {
   }
 
   async update(tenantId: string, id: string, input: Partial<LocationInput>) {
+    const values = await this.withPlace(input);
+    // Picking a Google listing keeps an address the owner already typed (more than just the city).
+    if (input.googlePlaceId && !input.address) {
+      const current = await this.get(tenantId, id);
+      if (current.address && current.address.includes(' ')) delete (values as { address?: string }).address;
+    }
     const [row] = await this.db
       .update(locations)
-      .set(await this.withPlace(input))
+      .set(values)
       .where(and(eq(locations.tenantId, tenantId), eq(locations.id, id)))
       .returning();
     if (!row) throw new NotFoundException('Branch not found');
