@@ -4,6 +4,7 @@
  *   npm run user:set-password -w @rrm/api -- someone@example.com 'new password'
  * In production: docker exec <api container> node dist/scripts/set-password.js someone@example.com 'new password'
  */
+import './load-env';
 import { databaseUrl } from '@platform/core';
 import * as argon2 from 'argon2';
 import { Pool } from 'pg';

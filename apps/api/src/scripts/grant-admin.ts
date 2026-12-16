@@ -2,6 +2,7 @@
  * Usage: npm run admin:grant -w @rrm/api -- someone@example.com
  * In production (ECS one-off task): node dist/scripts/grant-admin.js someone@example.com
  */
+import './load-env';
 import { databaseUrl } from '@platform/core';
 import { Pool } from 'pg';
 

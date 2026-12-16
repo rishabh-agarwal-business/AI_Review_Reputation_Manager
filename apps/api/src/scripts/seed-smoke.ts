@@ -5,6 +5,7 @@
  *
  *   node dist/scripts/seed-smoke.js [--whatsapp +9198XXXXXXXX]
  */
+import './load-env';
 import { NestFactory } from '@nestjs/core';
 
 async function main() {
