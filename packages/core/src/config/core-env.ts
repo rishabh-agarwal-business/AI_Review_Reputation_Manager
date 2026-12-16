@@ -33,6 +33,8 @@ export const coreEnvSchema = z.object({
   JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
   JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().positive().default(900),
   REFRESH_TTL_DAYS: z.coerce.number().int().positive().default(30),
+  /** Sign in again after this many days, however active the session (refreshes don't extend it). */
+  SESSION_MAX_DAYS: z.coerce.number().int().positive().default(90),
   /** 32-byte key, base64 encoded, used for AES-256-GCM encryption of stored secrets (OAuth tokens). */
   ENCRYPTION_KEY: z
     .string()

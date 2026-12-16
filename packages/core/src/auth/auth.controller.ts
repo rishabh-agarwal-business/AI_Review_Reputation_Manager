@@ -134,6 +134,14 @@ export class AuthController {
     this.cookies.clear(res);
   }
 
+  /** Signs this person out of every device, this one included. */
+  @HttpCode(204)
+  @Post('logout-all')
+  async logoutAll(@CurrentUser() user: AuthUser, @Res({ passthrough: true }) res: Response) {
+    await this.auth.revokeAll(user.userId);
+    this.cookies.clear(res);
+  }
+
   @Get('me')
   me(@CurrentUser() user: AuthUser) {
     return this.auth.me(user.userId, user.tenantId);

@@ -7,6 +7,7 @@ import { TenancyService } from '../tenancy/tenancy.service';
 import { AuthCookies } from './auth-cookies.service';
 import { AuthController } from './auth.controller';
 import { AuthGuard } from './auth.guard';
+import { SessionCheck } from './session-check';
 import { AuthService } from './auth.service';
 import { GoogleSignInService } from './google-signin.service';
 
@@ -26,7 +27,7 @@ import { GoogleSignInService } from './google-signin.service';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, AuthCookies, GoogleSignInService, TenancyService, CryptoService, AuthGuard, { provide: APP_GUARD, useClass: AuthGuard }],
+  providers: [AuthService, AuthCookies, GoogleSignInService, TenancyService, CryptoService, SessionCheck, AuthGuard, { provide: APP_GUARD, useClass: AuthGuard }],
   exports: [AuthService, AuthCookies, TenancyService, CryptoService, JwtModule],
 })
 export class AuthModule {}

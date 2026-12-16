@@ -74,6 +74,10 @@ export const sessions = pgTable(
     activeTenantId: uuid('active_tenant_id').references(() => tenants.id, { onDelete: 'set null' }),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    /** rotated: replaced by a refresh (its last access token stays valid); logout, all, reuse: signed out. */
+    revokedReason: text('revoked_reason', { enum: ['rotated', 'logout', 'all', 'reuse', 'max_age'] }),
+    /** When the person last typed their password or chose Google: refreshes carry it, for the absolute limit. */
+    signedInAt: timestamp('signed_in_at', { withTimezone: true }),
     userAgent: text('user_agent'),
     ip: text('ip'),
     createdAt: createdAt(),

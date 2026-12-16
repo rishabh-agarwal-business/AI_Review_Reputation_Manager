@@ -4,7 +4,7 @@ import { BUSINESS_CATEGORIES } from '@platform/shared';
 import Link from 'next/link';
 import { ChangeEvent, FormEvent, useState } from 'react';
 import useSWR from 'swr';
-import { VerificationSection } from '@/components/Verification';
+import { SignOutEverywhere, VerificationSection } from '@/components/Verification';
 import { PhoneField } from '@/components/PhoneField';
 import { Field, FormError } from '@/components/Field';
 import { api, ApiError, fetcher, fieldErrors } from '@/lib/api';
@@ -182,6 +182,7 @@ export default function SettingsPage() {
           </Link>
         )}
       </section>
+      <SignOutEverywhere />
     </div>
   );
 }

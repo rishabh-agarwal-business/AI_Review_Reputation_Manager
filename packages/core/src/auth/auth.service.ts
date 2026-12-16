@@ -8,6 +8,7 @@ import { CryptoService } from '../crypto/crypto.service';
 import { auditLogs, Database, InjectDb, sessions, tenants, users } from '../database';
 import { TenancyService } from '../tenancy/tenancy.service';
 import type { AccessTokenPayload } from './auth.guard';
+import { SessionCheck } from './session-check';
 
 export interface ClientInfo {
   userAgent?: string;
@@ -40,6 +41,7 @@ export class AuthService {
     private readonly crypto: CryptoService,
     private readonly tenancy: TenancyService,
     private readonly config: ConfigService,
+    private readonly sessionCheck: SessionCheck,
   ) {}
 
   async signup(input: SignupInput, client: ClientInfo): Promise<IssuedTokens> {
@@ -133,11 +135,18 @@ export class AuthService {
     if (session.revokedAt) {
       if (Date.now() - session.revokedAt.getTime() > REUSE_GRACE_MS) {
         this.logger.warn(`Refresh token reuse for user ${session.userId}; revoking all sessions`);
-        await this.revokeAll(session.userId);
+        await this.revokeAll(session.userId, 'reuse');
       }
       throw new UnauthorizedException();
     }
     if (session.expiresAt < new Date()) throw new UnauthorizedException('Session expired');
+    // An absolute limit: refreshing keeps a session going, but never past SESSION_MAX_DAYS from sign-in.
+    const signedInAt = session.signedInAt ?? session.createdAt;
+    const maxDays = this.config.get<number>('SESSION_MAX_DAYS') ?? 90;
+    if (Date.now() - signedInAt.getTime() > maxDays * 86_400_000) {
+      await this.db.update(sessions).set({ revokedAt: new Date(), revokedReason: 'max_age' }).where(eq(sessions.id, session.id));
+      throw new UnauthorizedException('For your security, please sign in again.');
+    }
 
     const [user] = await this.db.select().from(users).where(eq(users.id, session.userId)).limit(1);
     if (!user || user.blockedAt) throw new UnauthorizedException();
@@ -148,23 +157,31 @@ export class AuthService {
       tenantId = null;
     }
 
-    await this.db.update(sessions).set({ revokedAt: new Date() }).where(eq(sessions.id, session.id));
-    return this.startSession(user.id, tenantId, user.isPlatformAdmin, client);
+    await this.db.update(sessions).set({ revokedAt: new Date(), revokedReason: 'rotated' }).where(eq(sessions.id, session.id));
+    return this.startSession(user.id, tenantId, user.isPlatformAdmin, client, signedInAt);
   }
 
   async logout(refreshToken: string | undefined) {
     if (!refreshToken) return;
     await this.db
       .update(sessions)
-      .set({ revokedAt: new Date() })
+      .set({ revokedAt: new Date(), revokedReason: 'logout' })
       .where(and(eq(sessions.tokenHash, this.crypto.sha256(refreshToken)), isNull(sessions.revokedAt)));
+    this.sessionCheck.forget();
   }
 
-  async revokeAll(userId: string) {
+  /** Signs a person out everywhere: every device, at once (used for "log out of all devices", blocks, resets). */
+  async revokeAll(userId: string, reason: 'all' | 'reuse' = 'all') {
     await this.db
       .update(sessions)
-      .set({ revokedAt: new Date() })
+      .set({ revokedAt: new Date(), revokedReason: reason })
       .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)));
+    // Rotated sessions' last access tokens must stop too.
+    await this.db
+      .update(sessions)
+      .set({ revokedReason: reason })
+      .where(and(eq(sessions.userId, userId), eq(sessions.revokedReason, 'rotated')));
+    this.sessionCheck.forget();
   }
 
   /**
@@ -224,7 +241,7 @@ export class AuthService {
     return payload.sid;
   }
 
-  private async startSession(userId: string, tenantId: string | null, isAdmin: boolean, client: ClientInfo) {
+  private async startSession(userId: string, tenantId: string | null, isAdmin: boolean, client: ClientInfo, signedInAt = new Date()) {
     const refreshToken = this.crypto.randomToken();
     const days = this.config.get<number>('REFRESH_TTL_DAYS') ?? 30;
     const [session] = await this.db
@@ -234,6 +251,7 @@ export class AuthService {
         activeTenantId: tenantId,
         tokenHash: this.crypto.sha256(refreshToken),
         expiresAt: new Date(Date.now() + days * 86_400_000),
+        signedInAt,
         userAgent: client.userAgent?.slice(0, 300),
         ip: client.ip,
       })

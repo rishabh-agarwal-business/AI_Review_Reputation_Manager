@@ -13,6 +13,7 @@ import {
 } from '../common/decorators';
 import { TenancyService } from '../tenancy/tenancy.service';
 import { ACCESS_COOKIE } from './cookies';
+import { SessionCheck } from './session-check';
 
 export interface AccessTokenPayload {
   sub: string;
@@ -32,6 +33,7 @@ export class AuthGuard implements CanActivate {
     private readonly reflector: Reflector,
     private readonly jwt: JwtService,
     private readonly tenancy: TenancyService,
+    private readonly sessions: SessionCheck,
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
@@ -49,6 +51,9 @@ export class AuthGuard implements CanActivate {
     } catch {
       throw new UnauthorizedException('Session expired');
     }
+    // Signed out on this or another device, revoked by staff, or the person was blocked: stop now,
+    // not when the 15-minute access token runs out.
+    if (!(await this.sessions.allowed(payload.sid))) throw new UnauthorizedException('You were signed out. Sign in again.');
 
     req.user = { userId: payload.sub, tenantId: payload.tid, role: null, isPlatformAdmin: payload.pa };
 

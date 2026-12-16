@@ -112,3 +112,37 @@ export function VerificationSection() {
     </section>
   );
 }
+
+/** Settings: sign out of every device, for a lost phone or a shared computer. */
+export function SignOutEverywhere() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function run() {
+    if (!window.confirm('Sign out on every phone and computer, including this one?')) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api('/auth/logout-all', { method: 'POST' });
+      window.location.assign('/login');
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Couldn’t sign out everywhere.');
+      setBusy(false);
+    }
+  }
+  return (
+    <section aria-labelledby="account-h">
+      <h2 id="account-h" className="text-xl">
+        Your account
+      </h2>
+      <p className="mt-1 text-slate">Lost a phone, or signed in on someone else’s computer? Sign out everywhere at once.</p>
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-chilli">
+          {error}
+        </p>
+      )}
+      <button type="button" className="btn-secondary mt-3" onClick={run} disabled={busy}>
+        {busy ? 'Signing out…' : 'Sign out of all devices'}
+      </button>
+    </section>
+  );
+}
