@@ -70,9 +70,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Mark className="px-3" />
         <div className="mx-1 mt-5 rounded-[var(--radius-field)] bg-paper px-3 py-2.5">
           <p className="text-xs text-slate">Business</p>
-          <p className="truncate font-semibold" title={tenant?.tenantName}>
-            {tenant?.tenantName}
-          </p>
+          {me.memberships.filter((m) => !m.support).length > 1 ? (
+            <BusinessSwitcher current={me.activeTenantId} options={me.memberships.filter((m) => !m.support || m.tenantId === me.activeTenantId)} />
+          ) : (
+            <p className="truncate font-semibold" title={tenant?.tenantName}>
+              {tenant?.tenantName}
+            </p>
+          )}
         </div>
         <nav className="mt-4 flex flex-col gap-0.5" aria-label="Main">
           {NAV.map((n) => {
@@ -198,5 +202,33 @@ function TrialBanner({ e }: { e?: { active: boolean; trial: boolean; trialEndsAt
         Choose a plan
       </Link>
     </div>
+  );
+}
+
+/** For people in more than one business (e.g. an owner of two shops, or the admin with the test business). */
+function BusinessSwitcher({ current, options }: { current: string | null; options: { tenantId: string; tenantName: string }[] }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <select
+      aria-label="Switch business"
+      className="-ml-1 mt-0.5 w-full truncate rounded-md bg-transparent py-0.5 font-semibold focus:outline-none focus:ring-2 focus:ring-brand/30"
+      value={current ?? ''}
+      disabled={busy}
+      onChange={async (e) => {
+        setBusy(true);
+        try {
+          await api('/auth/switch-tenant', { body: { tenantId: e.target.value } });
+          window.location.assign('/dashboard');
+        } catch {
+          setBusy(false);
+        }
+      }}
+    >
+      {options.map((m) => (
+        <option key={m.tenantId} value={m.tenantId}>
+          {m.tenantName}
+        </option>
+      ))}
+    </select>
   );
 }
