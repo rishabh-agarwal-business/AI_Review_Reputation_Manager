@@ -83,7 +83,7 @@ export default function AdminSettings() {
             <li>Marked as a test business, so it never counts in revenue or usage numbers</li>
             <li>Its reviews aren’t on Google: posting a reply saves it here only</li>
           </ul>
-          <p className="mt-3 text-sm text-slate">Rebuilding deletes the old smoke business and makes a new one with a fresh password.</p>
+          <p className="mt-3 text-sm text-slate">Rebuilding deletes the old smoke business and makes a new one with a fresh password. You are added as an owner too, so you can test it from your own login (switch business in the sidebar).</p>
           <button className="btn-primary mt-4" onClick={() => setConfirm(true)}>
             Rebuild smoke-test account
           </button>

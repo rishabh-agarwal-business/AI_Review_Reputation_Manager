@@ -126,7 +126,11 @@ export class SmokeSeedService {
     private readonly admin: AdminService,
   ) {}
 
-  async run(actorUserId: string | null, opts: { ownerWhatsapp?: string } = {}) {
+  /**
+   * @param opts.alsoOwners emails of existing accounts to add as owners too (e.g. the admin), so they can
+   *   test every owner feature on this business from their own login. Missing accounts are skipped.
+   */
+  async run(actorUserId: string | null, opts: { ownerWhatsapp?: string; alsoOwners?: string[] } = {}) {
     const password = `Smoke-${token(9)}`;
     const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
 
@@ -153,6 +157,15 @@ export class SmokeSeedService {
     const [tenant] = await this.db.insert(tenants).values({ name: 'Sharma Dental Care (smoke test)', slug, isTest: true }).returning();
     const tenantId = tenant!.id;
     await this.db.insert(memberships).values({ tenantId, userId, role: 'owner' });
+    // The admin who rebuilt it, and anyone named, become owners too: same data, their own login.
+    const extraOwners = new Set<string>(actorUserId ? [actorUserId] : []);
+    for (const email of opts.alsoOwners ?? []) {
+      const [u] = await this.db.select({ id: users.id }).from(users).where(eq(users.email, email.trim().toLowerCase())).limit(1);
+      if (u) extraOwners.add(u.id);
+      else this.logger.warn(`No account with ${email}; sign up first to be added to the smoke-test business`);
+    }
+    extraOwners.delete(userId);
+    for (const id of extraOwners) await this.db.insert(memberships).values({ tenantId, userId: id, role: 'owner' }).onConflictDoNothing();
     await this.db.insert(businesses).values({
       tenantId,
       category: 'clinic',
