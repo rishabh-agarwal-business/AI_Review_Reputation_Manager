@@ -154,7 +154,8 @@ export class DashboardService {
         id: staff.id,
         name: staff.name,
         requests: sql<number>`count(${reviewRequests.id})::int`,
-        toGoogle: sql<number>`count(*) filter (where ${reviewRequests.status} = 'reviewed')::int`,
+        // Ranked by requests sent, never by reviews or ratings: Google bans review targets for staff.
+        opened: sql<number>`count(*) filter (where ${reviewRequests.status} in ('opened', 'rated', 'reviewed', 'feedback'))::int`,
       })
       .from(staff)
       .leftJoin(reviewRequests, and(eq(reviewRequests.staffId, staff.id), gte(reviewRequests.createdAt, from)))

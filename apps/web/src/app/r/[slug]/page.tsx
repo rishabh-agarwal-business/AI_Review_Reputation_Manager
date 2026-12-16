@@ -18,7 +18,7 @@ interface PageData {
   customerName: string | null;
 }
 
-type Step = 'rate' | 'google' | 'feedback' | 'done';
+type Step = 'rate' | 'choose' | 'feedback' | 'done';
 
 const PROMPTS = ['', 'Very bad', 'Bad', 'Okay', 'Good', 'Excellent'];
 
@@ -47,10 +47,9 @@ function Funnel({ slug }: { slug: string }) {
     setRating(value);
     setError(null);
     try {
-      const { next } = await api<{ next: 'google' | 'feedback' }>(`/public/funnel/visits/${data.visitId}/rate`, {
-        body: { rating: value },
-      });
-      setStep(next === 'google' && data.googleReviewUrl ? 'google' : next === 'google' ? 'done' : 'feedback');
+      await api(`/public/funnel/visits/${data.visitId}/rate`, { body: { rating: value } });
+      // Every rating gets the same two choices (Google's review policy): post on Google, or tell the owner privately.
+      setStep(data.googleReviewUrl ? 'choose' : 'feedback');
     } catch {
       setError('Couldn’t save your rating. Check your connection and tap a star again.');
     }
@@ -157,25 +156,27 @@ function Funnel({ slug }: { slug: string }) {
           </>
         )}
 
-        {step === 'google' && (
+        {step === 'choose' && (
           <>
-            <h1 className="text-3xl">Thank you! That made our day.</h1>
+            <h1 className="text-3xl">{rating >= 4 ? 'Thank you! That made our day.' : 'Thank you for telling us.'}</h1>
             <p className="mt-2 text-lg text-slate">
-              Would you share it on Google? It takes a minute and helps other people find us.
+              {rating >= 4
+                ? 'Would you share it on Google? It helps other people find us.'
+                : 'You can post a review on Google, or send a message to the owner. Or both.'}
             </p>
             <button onClick={openGoogle} className="btn-primary mt-8 w-full py-4 text-lg">
               Write a Google review
             </button>
-            <button onClick={() => setStep('feedback')} className="btn-ghost mt-3 w-full">
-              Send a private message instead
+            <button onClick={() => setStep('feedback')} className="btn-secondary mt-3 w-full py-3">
+              Send a private message to the owner
             </button>
           </>
         )}
 
         {step === 'feedback' && (
           <>
-            <h1 className="text-3xl">{rating <= 3 ? 'We’re sorry. What went wrong?' : 'Tell us more'}</h1>
-            <p className="mt-2 text-slate">This goes straight to the owner, not to the public.</p>
+            <h1 className="text-3xl">{rating <= 3 ? 'What went wrong?' : 'Tell us more'}</h1>
+            <p className="mt-2 text-slate">This goes straight to the owner, not to the public. It doesn’t stop you posting on Google too.</p>
             <form
               className="mt-6 space-y-4"
               onSubmit={(e) => {
@@ -222,8 +223,8 @@ function Funnel({ slug }: { slug: string }) {
         )}
       </section>
 
-      {/* Google's policy: every customer, whatever their rating, can choose to post publicly. */}
-      {data.googleReviewUrl && step !== 'google' && (
+      {/* Google's policy: every customer, whatever their rating, can choose to post publicly, at every step. */}
+      {data.googleReviewUrl && step !== 'choose' && (
         <footer className="mt-10 text-center text-sm text-slate">
           Prefer to post publicly?{' '}
           <button onClick={openGoogle} className="font-semibold text-ink underline underline-offset-4">

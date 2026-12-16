@@ -75,7 +75,9 @@ export class FunnelService {
         .where(eq(reviewRequests.id, visit.requestId));
       await this.requests.advance(visit.requestId, 'rated');
     }
-    return { next: rating >= 4 ? 'google' : 'feedback' };
+    // Google's review policy: every customer, whatever their rating, is offered Google the same way.
+    // Private feedback is an extra choice for anyone, never a replacement for low ratings.
+    return { next: 'choose' as const };
   }
 
   async clickedGoogle(visitId: string) {

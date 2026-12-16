@@ -22,7 +22,7 @@ interface Overview {
   topics: { topic: string; total: number; negative: number }[];
   usage: { requests: { used: number; limit: number }; locations: { used: number; limit: number } };
   branches: { id: string; name: string; googleRating: number | null; reviews: number; requests: number }[] | null;
-  staff: { id: string; name: string; requests: number; toGoogle: number }[] | null;
+  staff: { id: string; name: string; requests: number; opened: number }[] | null;
 }
 
 const PERIODS = [
@@ -187,8 +187,9 @@ export default function DashboardHome() {
       {data?.staff && data.staff.length > 0 && (
         <section className="mt-8" aria-labelledby="staff-h">
           <h2 id="staff-h" className="text-xl">
-            Staff leaderboard
+            Staff activity
           </h2>
+          <p className="mt-1 text-sm text-slate">Who is asking customers. Counts requests sent, not reviews, so no one is pushed to chase ratings.</p>
           <ol className="panel mt-3 divide-y divide-line">
             {data.staff.map((s, i) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 p-3">
@@ -197,7 +198,7 @@ export default function DashboardHome() {
                   <span className="font-semibold">{s.name}</span>
                 </span>
                 <span className="text-sm text-slate">
-                  {s.requests} requests, {s.toGoogle} to Google
+                  {s.requests} requests sent, {s.opened} opened by customers
                 </span>
               </li>
             ))}
