@@ -45,12 +45,17 @@ d('WhatsApp sales agent', () => {
     await app?.close();
   });
 
-  /** Runs what the inbox worker would run for every queued inbound message. */
+  let tenantId = '';
+  /** Runs what the inbox worker would run for this business's queued inbound messages. */
   async function drain() {
     const { InboxService, waMessages } = await import('@platform/core');
     const { DB } = await import('@platform/core');
-    const { eq } = await import('drizzle-orm');
-    const rows = await app.get(DB).select({ id: waMessages.id }).from(waMessages).where(eq(waMessages.status, 'received'));
+    const { and, eq } = await import('drizzle-orm');
+    const rows = await app
+      .get(DB)
+      .select({ id: waMessages.id })
+      .from(waMessages)
+      .where(and(eq(waMessages.status, 'received'), eq(waMessages.tenantId, tenantId)));
     for (const r of rows) {
       await app.get(InboxService).dispatch({ kind: 'business', messageId: r.id });
       await app.get(DB).update(waMessages).set({ status: 'read' }).where(eq(waMessages.id, r.id));
@@ -60,7 +65,7 @@ d('WhatsApp sales agent', () => {
   it('answers, takes an order and hands over', async () => {
     const agent = request.agent(app.getHttpServer());
     await agent.post('/api/auth/signup').send({ name: 'Gym Owner', email: `gym-${suffix}@example.com`, password: 'password123' }).expect(201);
-    await agent.post('/api/business').send({ name: 'Power Gym', category: 'gym', city: 'Rudrapur', ownerWhatsapp: '9999999999' }).expect(201);
+    tenantId = (await agent.post('/api/business').send({ name: 'Power Gym', category: 'gym', city: 'Rudrapur', ownerWhatsapp: '9999999999' }).expect(201)).body.tenantId;
 
     // Setup: catalogue from a pasted list, settings, and the business's own number.
     const imported = await agent.post('/api/sales-agent/catalog/import').send({ text: 'Monthly membership - 1500 per month\nProtein shake 120' }).expect(201);

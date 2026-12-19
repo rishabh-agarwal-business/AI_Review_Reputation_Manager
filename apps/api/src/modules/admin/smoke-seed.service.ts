@@ -3,6 +3,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import {
   AdminService,
   aiGenerations,
+  CryptoService,
   auditLogs,
   billingProfiles,
   Database,
@@ -30,6 +31,7 @@ import {
   staff,
 } from '../../db';
 import { SMOKE_EMAIL, SMOKE_REVIEW_PREFIX } from './smoke';
+import { seedAddons } from './smoke-seed-addons';
 
 const DAYS = 180;
 const FIRST = ['Neha', 'Amit', 'Pooja', 'Rahul', 'Kavita', 'Sanjay', 'Priya', 'Vikas', 'Anjali', 'Deepak', 'Ritu', 'Manoj', 'Sunita', 'Arjun', 'Meera', 'Karan', 'Shalini', 'Rohit', 'Ayesha', 'Gurpreet', 'Farhan', 'Lata', 'Naveen', 'Divya'];
@@ -125,6 +127,7 @@ export class SmokeSeedService {
   constructor(
     @InjectDb() private readonly db: Database,
     private readonly admin: AdminService,
+    private readonly crypto: CryptoService,
   ) {}
 
   /**
@@ -472,6 +475,9 @@ export class SmokeSeedService {
     }
     await this.db.insert(invoices).values(inv);
 
+    // ---- Add-ons: WhatsApp sales agent, accounts, voice receptionist ----
+    const addons = await seedAddons(this.db, tenantId, slug, (v) => this.crypto.encrypt(v));
+
     await this.db.insert(auditLogs).values({ actorUserId, tenantId, action: 'smoke.seed', meta: { requests: reqRows.length, reviews: reviewRows.length } });
     if (actorUserId) await this.admin.audit(actorUserId, tenantId, 'smoke.reset');
     const summary = {
@@ -480,7 +486,7 @@ export class SmokeSeedService {
       tenantId,
       reviewPage: `/r/${locs[0]!.slug}`,
       staffLink: `/s/${staffRows[0]!.accessToken}`,
-      counts: { branches: locs.length, staff: staffRows.length, requests: reqRows.length, reviews: reviewRows.length, feedback: fbRows.length, visits: visitRows.length, reports: reports.length, invoices: inv.length },
+      counts: { branches: locs.length, staff: staffRows.length, requests: reqRows.length, reviews: reviewRows.length, feedback: fbRows.length, visits: visitRows.length, reports: reports.length, invoices: inv.length, ...addons },
     };
     this.logger.log(`Smoke-test business rebuilt: ${JSON.stringify(summary.counts)}`);
     return summary;

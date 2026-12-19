@@ -11,6 +11,8 @@ export const INBOX_QUEUE = 'inbox';
 /** Meta allows free-form replies for 24 hours after the customer's last message. */
 export const SESSION_WINDOW_MS = 24 * 3600 * 1000;
 const TEST_PREFIX = 'test:';
+/** Phone number ids of placeholder numbers whose messages are simulated (smoke-test data). */
+export const SIMULATED_NUMBER_PREFIX = 'smoke-';
 
 export type Conversation = typeof waConversations.$inferSelect;
 export type ChatMessage = typeof waMessages.$inferSelect;
@@ -239,8 +241,11 @@ export class InboxService {
     if (!isTest && !this.canReply(conv)) {
       throw new BadRequestException('More than 24 hours since the customer’s last message. WhatsApp only allows a template message now.');
     }
-    const creds = isTest ? null : this.credsFor(conv.numberId ? await this.numberById(conv.numberId) : null);
-    if (!isTest && !creds) throw new BadRequestException('This WhatsApp number is no longer connected');
+    const number = !isTest && conv.numberId ? await this.numberById(conv.numberId) : null;
+    // Test chats and the smoke-test business's placeholder number ("smoke-…") never reach Meta.
+    const simulated = isTest || !!number?.phoneNumberId.startsWith(SIMULATED_NUMBER_PREFIX);
+    const creds = simulated ? null : this.credsFor(number);
+    if (!simulated && !creds) throw new BadRequestException('This WhatsApp number is no longer connected');
 
     const [message] = await this.db
       .insert(waMessages)
