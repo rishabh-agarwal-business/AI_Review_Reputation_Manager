@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { and, count, eq, gte } from 'drizzle-orm';
 import type { ZodType, ZodTypeDef } from 'zod';
 import { aiGenerations, Database, InjectDb } from '../database';
-import { DEFAULT_MODELS, PROVIDERS, ProviderName } from './providers';
+import { DEFAULT_MODELS, ImageInput, PROVIDERS, ProviderName } from './providers';
 
 export interface AiRequest {
   tenantId?: string;
@@ -13,6 +13,8 @@ export interface AiRequest {
   tier?: 'write' | 'fast';
   system: string;
   prompt: string;
+  /** Pictures for the model to read, e.g. a bill photo. Not stored in the log. */
+  images?: ImageInput[];
   maxTokens?: number;
   temperature?: number;
   refType?: string;
@@ -63,7 +65,7 @@ export class AiService {
         feature: req.feature,
         provider: this.configured ? this.provider : 'simulated',
         model,
-        input: { system: req.system, prompt },
+        input: { system: req.system, prompt, ...(req.images?.length ? { images: `${req.images.length} image(s), not stored` } : {}) },
         refType: req.refType,
         refId: req.refId,
         simulated: !this.configured,
@@ -78,6 +80,7 @@ export class AiService {
             model,
             system: req.system,
             prompt,
+            images: req.images,
             maxTokens: req.maxTokens ?? 600,
             temperature: req.temperature ?? 0.5,
             json: false,

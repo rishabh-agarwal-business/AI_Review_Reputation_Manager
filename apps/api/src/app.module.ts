@@ -6,6 +6,7 @@ import { envSchema } from './config/env';
 import { dbSchema } from './db';
 import { buildTemplates } from './messaging/templates';
 import { AccountModule } from './modules/account/account.module';
+import { AccountsModule } from './modules/accounts/accounts.module';
 import { ProductAdminModule } from './modules/admin/admin.module';
 import { AlertsModule } from './modules/alerts/alerts.module';
 import { BusinessModule } from './modules/business/business.module';
@@ -51,6 +52,7 @@ import { StaffModule } from './modules/staff/staff.module';
     AccountModule,
     ProductAdminModule,
     SalesAgentModule,
+    AccountsModule,
   ],
   controllers: [HealthController],
 })

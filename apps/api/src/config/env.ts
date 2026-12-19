@@ -15,6 +15,8 @@ export const envSchema = coreEnvSchema.extend({
   WA_TEMPLATE_PASSWORD_RESET: z.string().default('password_reset'),
   WA_TEMPLATE_ORDER_ALERT: z.string().default('order_alert'),
   WA_TEMPLATE_CHAT_HANDOVER: z.string().default('chat_handover'),
+  WA_TEMPLATE_PAYMENT_REMINDER: z.string().default('payment_reminder'),
+  WA_TEMPLATE_PAYMENT_REMINDER_LANGUAGE: z.string().default('en'),
   /** Minutes between Google review syncs. */
   REVIEW_SYNC_MINUTES: z.coerce.number().int().min(2).default(10),
 });

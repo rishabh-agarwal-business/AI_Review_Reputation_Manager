@@ -11,6 +11,11 @@ export const COMPANY = {
   /** Leave empty to hide. Cashfree asks for a phone number on the contact page. */
   phone: '' as string,
   gstin: '' as string,
+  /**
+   * Rating Badhao's WhatsApp number (digits with country code, e.g. 919876543210): the number review requests
+   * come from. Owners with the accounts add-on send bill photos here. Leave empty to hide.
+   */
+  whatsapp: '' as string,
   /** The one address for help, billing, refunds and privacy requests. */
   supportEmail: 'support@ratingbadhao.in',
   billingEmail: 'support@ratingbadhao.in',

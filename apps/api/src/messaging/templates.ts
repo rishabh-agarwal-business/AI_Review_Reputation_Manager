@@ -80,5 +80,16 @@ export function buildTemplates(config: ConfigService): TemplateRegistry {
       },
       preview: (v) => `🙋 ${v.customer} needs a person on WhatsApp: ${v.reason}. Reply here: ${v.link}`,
     },
+    payment_reminder: {
+      whatsapp: {
+        name: env('WA_TEMPLATE_PAYMENT_REMINDER') ?? 'payment_reminder',
+        language: env('WA_TEMPLATE_PAYMENT_REMINDER_LANGUAGE') ?? 'en',
+        // "Namaste {{1}}, this is a reminder from {{2}}: {{3}} is due on your account (oldest bill {{4}}).
+        //  {{5}} Thank you! Reply STOP to stop these reminders."
+        body: (v) => [v.party!, v.business!, v.amount!, v.since!, v.pay!],
+      },
+      preview: (v) =>
+        `Namaste ${v.party}, this is a reminder from ${v.business}: ${v.amount} is due on your account (oldest bill ${v.since}). ${v.pay} Thank you! Reply STOP to stop these reminders.`,
+    },
   };
 }

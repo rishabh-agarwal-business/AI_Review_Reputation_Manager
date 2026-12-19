@@ -1,7 +1,16 @@
+export interface ImageInput {
+  /** Base64, without a data: prefix. */
+  data: string;
+  /** image/jpeg, image/png or image/webp. */
+  mime: string;
+}
+
 export interface CompletionRequest {
   model: string;
   system: string;
   prompt: string;
+  /** Pictures sent before the prompt (bill photos…). */
+  images?: ImageInput[];
   maxTokens: number;
   temperature: number;
   json: boolean;
@@ -49,7 +58,14 @@ export const PROVIDERS: Record<ProviderName, (r: CompletionRequest) => Promise<C
         max_tokens: r.maxTokens,
         temperature: r.temperature,
         system: r.system,
-        messages: [{ role: 'user', content: r.prompt }],
+        messages: [
+          {
+            role: 'user',
+            content: r.images?.length
+              ? [...r.images.map((i) => ({ type: 'image', source: { type: 'base64', media_type: i.mime, data: i.data } })), { type: 'text', text: r.prompt }]
+              : r.prompt,
+          },
+        ],
       },
       r.timeoutMs,
     );
@@ -68,7 +84,12 @@ export const PROVIDERS: Record<ProviderName, (r: CompletionRequest) => Promise<C
         response_format: r.json ? { type: 'json_object' } : undefined,
         messages: [
           { role: 'system', content: r.system },
-          { role: 'user', content: r.prompt },
+          {
+            role: 'user',
+            content: r.images?.length
+              ? [...r.images.map((i) => ({ type: 'image_url', image_url: { url: `data:${i.mime};base64,${i.data}` } })), { type: 'text', text: r.prompt }]
+              : r.prompt,
+          },
         ],
       },
       r.timeoutMs,
@@ -82,7 +103,7 @@ export const PROVIDERS: Record<ProviderName, (r: CompletionRequest) => Promise<C
       { 'x-goog-api-key': r.apiKey },
       {
         systemInstruction: { parts: [{ text: r.system }] },
-        contents: [{ role: 'user', parts: [{ text: r.prompt }] }],
+        contents: [{ role: 'user', parts: [...(r.images ?? []).map((i) => ({ inline_data: { mime_type: i.mime, data: i.data } })), { text: r.prompt }] }],
         generationConfig: {
           maxOutputTokens: r.maxTokens,
           temperature: r.temperature,

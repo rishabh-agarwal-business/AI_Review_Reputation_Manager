@@ -24,6 +24,7 @@ const ICONS = {
   shield: 'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4',
   inbox: 'M4 4h16v16H4zM4 13h4l2 3h4l2-3h4',
   bag: 'M6 7h12l1 13H5zM9 7V6a3 3 0 016 0v1',
+  ledger: 'M5 3h12a2 2 0 012 2v16l-3-2-3 2-3-2-3 2V5a2 2 0 012-2zM9 8h6M9 12h6',
   bot: 'M12 3v3M7 8h10a2 2 0 012 2v7a2 2 0 01-2 2H7a2 2 0 01-2-2v-7a2 2 0 012-2zM9.5 13h.01M14.5 13h.01',
 };
 
@@ -43,6 +44,7 @@ export const NAV: NavItem[] = [
   { href: '/dashboard/chats', label: 'Chats', icon: ICONS.inbox, mobile: false },
   { href: '/dashboard/orders', label: 'Orders', icon: ICONS.bag, mobile: false },
   { href: '/dashboard/agent', label: 'Sales agent', icon: ICONS.bot, mobile: false },
+  { href: '/dashboard/accounts', label: 'Accounts', icon: ICONS.ledger, mobile: false },
   { href: '/dashboard/reports', label: 'Reports', icon: ICONS.report, mobile: false },
   { href: '/dashboard/branches', label: 'Branches', icon: ICONS.pin, mobile: false },
   { href: '/dashboard/staff', label: 'Staff', icon: ICONS.people, mobile: false },

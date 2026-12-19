@@ -75,6 +75,19 @@ Reply here: {{3}}
 ```
 - `{{1}}` customer, `{{2}}` why the assistant handed over, `{{3}}` link to the chat
 
+### `payment_reminder` — category: Utility, language: `en` *(Accounts & payment recovery add-on)*
+
+Sent from the Rating Badhao number to a business's customer, in the business's name.
+
+```
+Namaste {{1}}, this is a reminder from {{2}}: {{3}} is due on your account (oldest bill {{4}}).
+{{5}}
+Thank you! Reply STOP to stop these reminders.
+```
+- `{{1}}` customer, `{{2}}` business, `{{3}}` amount due (`₹4,000`), `{{4}}` oldest unpaid bill date (`1 Dec 2026`),
+  `{{5}}` "Pay: UPI xyz@okicici" or "Please pay at your earliest."
+- A Hindi version can be added under the same name with language `hi`; set `WA_TEMPLATE_PAYMENT_REMINDER_LANGUAGE=hi`.
+
 ## SMS (MSG91 + DLT)
 
 Register on a DLT portal (Jio/Vodafone/Airtel) as the Principal Entity, register a 6-letter header (e.g. `RTGBDH`),
@@ -104,3 +117,11 @@ To onboard many businesses without manual steps, become a Meta Tech Provider and
 
 Free-form replies are only allowed within 24 hours of the customer's last message; after that the chat shows a
 notice instead of the reply box.
+
+### Owners keeping accounts on WhatsApp
+
+Owners with the Accounts add-on message the **Rating Badhao number** from their own WhatsApp number (the owner
+number on the business): a bill photo, or a note such as `Ramesh 2500 udhaar`, `Ramesh ne 1000 diye`,
+`Ramesh 9876543210`, `hisaab` or `undo`. Messages from any other number are ignored, except `STOP` from a
+customer who got a payment reminder, which pauses their reminders. Bill photos are read and then discarded.
+Put the Rating Badhao number in `COMPANY.whatsapp` (apps/web/src/lib/company.ts) so the Accounts page links to it.

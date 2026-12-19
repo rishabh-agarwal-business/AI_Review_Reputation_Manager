@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { columns, tenants } from '@platform/core';
 import { boolean, index, integer, jsonb, pgTable, real, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
@@ -347,6 +348,71 @@ export const orders = pgTable(
   (t) => [uniqueIndex('orders_tenant_number_uq').on(t.tenantId, t.number), index('orders_tenant_idx').on(t.tenantId, t.createdAt)],
 );
 
+// ---- Accounts & payment recovery (add-on) ---------------------------------------------------------
+
+/** Someone the business sells to on credit (or buys from). Balance = bills − payments. */
+export const parties = pgTable(
+  'parties',
+  {
+    id: id(),
+    tenantId: tenantRef(),
+    name: text('name').notNull(),
+    /** E.164 digits without "+"; reminders need it. */
+    phone: text('phone'),
+    /** No reminders for this party (asked by the owner, or the party replied STOP). */
+    remindersPaused: boolean('reminders_paused').notNull().default(false),
+    pausedReason: text('paused_reason'),
+    lastRemindedAt: timestamp('last_reminded_at', { withTimezone: true }),
+    /** Reminders sent since the balance was last cleared. */
+    remindersSent: integer('reminders_sent').notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex('parties_tenant_name_uq').on(t.tenantId, sql`lower(${t.name})`), index('parties_tenant_phone_idx').on(t.tenantId, t.phone)],
+);
+
+/** A bill (money owed to the business) or a payment received against it. */
+export const ledgerEntries = pgTable(
+  'ledger_entries',
+  {
+    id: id(),
+    tenantId: tenantRef(),
+    partyId: uuid('party_id')
+      .notNull()
+      .references(() => parties.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: ['bill', 'payment'] }).notNull(),
+    amountPaise: integer('amount_paise').notNull(),
+    /** Date on the bill or of the payment (India date, YYYY-MM-DD). */
+    date: text('date').notNull(),
+    billNumber: text('bill_number'),
+    note: text('note'),
+    source: text('source', { enum: ['whatsapp_photo', 'whatsapp_text', 'dashboard'] }).notNull(),
+    /** Who added it: a user id, or null when it came by WhatsApp from the owner's number. */
+    createdBy: uuid('created_by'),
+    aiGenerationId: uuid('ai_generation_id'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('ledger_entries_party_idx').on(t.partyId, t.date), index('ledger_entries_tenant_idx').on(t.tenantId, t.createdAt)],
+);
+
+/** Payment reminder rules, one row per business. */
+export const recoverySettings = pgTable('recovery_settings', {
+  tenantId: uuid('tenant_id')
+    .primaryKey()
+    .references(() => tenants.id, { onDelete: 'cascade' }),
+  remindersEnabled: boolean('reminders_enabled').notNull().default(false),
+  /** First reminder once the oldest unpaid bill is this many days old. */
+  firstAfterDays: smallint('first_after_days').notNull().default(7),
+  /** Then every this many days. */
+  everyDays: smallint('every_days').notNull().default(7),
+  /** Stop after this many reminders; the owner follows up personally. */
+  maxReminders: smallint('max_reminders').notNull().default(4),
+  /** UPI id or payment instructions put in the reminder. */
+  paymentInfo: text('payment_info'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
 export const productSchema = {
   businesses,
   locations,
@@ -361,4 +427,7 @@ export const productSchema = {
   salesAgentSettings,
   catalogItems,
   orders,
+  parties,
+  ledgerEntries,
+  recoverySettings,
 };
