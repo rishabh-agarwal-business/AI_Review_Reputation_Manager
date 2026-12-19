@@ -341,6 +341,8 @@ export const orders = pgTable(
     notes: text('notes'),
     status: text('status', { enum: ['new', 'confirmed', 'completed', 'cancelled'] }).notNull().default('new'),
     source: text('source', { enum: ['ai', 'staff'] }).notNull().default('ai'),
+    /** Where it was taken: a WhatsApp chat or a phone call to the voice receptionist. */
+    channel: text('channel', { enum: ['whatsapp', 'call'] }).notNull().default('whatsapp'),
     test: boolean('test').notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -413,6 +415,62 @@ export const recoverySettings = pgTable('recovery_settings', {
   updatedAt: updatedAt(),
 });
 
+// ---- AI voice receptionist (add-on) ---------------------------------------------------------------
+
+/** Voice receptionist settings. Business details and the catalogue are shared with the WhatsApp sales agent. */
+export const voiceSettings = pgTable('voice_settings', {
+  tenantId: uuid('tenant_id')
+    .primaryKey()
+    .references(() => tenants.id, { onDelete: 'cascade' }),
+  enabled: boolean('enabled').notNull().default(false),
+  /** The Exotel virtual number (ExoPhone) assigned by platform staff, E.164 digits without "+". */
+  exophone: text('exophone').unique(),
+  numberRequestedAt: timestamp('number_requested_at', { withTimezone: true }),
+  /** First thing the receptionist says. Empty: a greeting with the business name. */
+  greeting: text('greeting'),
+  voice: text('voice').notNull().default('marin'),
+  /** Send the caller a WhatsApp summary after the call. */
+  followUp: boolean('follow_up').notNull().default(true),
+  /** Callers may ask for a person: the call is then connected to the owner (needs the Exotel flow set up for it). */
+  transfer: boolean('transfer').notNull().default(true),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export interface CallTurn {
+  role: 'caller' | 'assistant';
+  text: string;
+}
+
+/** One phone call answered by the receptionist. */
+export const calls = pgTable(
+  'calls',
+  {
+    id: id(),
+    tenantId: tenantRef(),
+    callSid: text('call_sid').notNull().unique(),
+    /** E.164 digits without "+". */
+    fromPhone: text('from_phone'),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+    durationSec: integer('duration_sec'),
+    transcript: jsonb('transcript').$type<CallTurn[]>().notNull().default([]),
+    summary: text('summary'),
+    /** What came of it. limit: the month's minutes were used up and the call went to the owner. */
+    outcome: text('outcome', { enum: ['answered', 'booking', 'message', 'transferred', 'limit', 'failed'] }).notNull().default('answered'),
+    /** For a message the caller left for the owner. */
+    message: text('message'),
+    callerName: text('caller_name'),
+    orderId: uuid('order_id'),
+    /** The caller asked for a person: the Exotel flow connects the call to the owner next. */
+    transferRequested: boolean('transfer_requested').notNull().default(false),
+    recordingUrl: text('recording_url'),
+    followUpSentAt: timestamp('follow_up_sent_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('calls_tenant_idx').on(t.tenantId, t.startedAt)],
+);
+
 export const productSchema = {
   businesses,
   locations,
@@ -430,4 +488,6 @@ export const productSchema = {
   parties,
   ledgerEntries,
   recoverySettings,
+  voiceSettings,
+  calls,
 };

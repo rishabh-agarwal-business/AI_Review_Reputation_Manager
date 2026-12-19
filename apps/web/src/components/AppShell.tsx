@@ -25,6 +25,7 @@ const ICONS = {
   inbox: 'M4 4h16v16H4zM4 13h4l2 3h4l2-3h4',
   bag: 'M6 7h12l1 13H5zM9 7V6a3 3 0 016 0v1',
   ledger: 'M5 3h12a2 2 0 012 2v16l-3-2-3 2-3-2-3 2V5a2 2 0 012-2zM9 8h6M9 12h6',
+  phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2',
   bot: 'M12 3v3M7 8h10a2 2 0 012 2v7a2 2 0 01-2 2H7a2 2 0 01-2-2v-7a2 2 0 012-2zM9.5 13h.01M14.5 13h.01',
 };
 
@@ -45,6 +46,7 @@ export const NAV: NavItem[] = [
   { href: '/dashboard/orders', label: 'Orders', icon: ICONS.bag, mobile: false },
   { href: '/dashboard/agent', label: 'Sales agent', icon: ICONS.bot, mobile: false },
   { href: '/dashboard/accounts', label: 'Accounts', icon: ICONS.ledger, mobile: false },
+  { href: '/dashboard/receptionist', label: 'Receptionist', icon: ICONS.phone, mobile: false },
   { href: '/dashboard/reports', label: 'Reports', icon: ICONS.report, mobile: false },
   { href: '/dashboard/branches', label: 'Branches', icon: ICONS.pin, mobile: false },
   { href: '/dashboard/staff', label: 'Staff', icon: ICONS.people, mobile: false },

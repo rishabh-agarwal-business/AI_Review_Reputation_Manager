@@ -8,6 +8,6 @@ import { SalesAgentService } from './sales-agent.service';
 @Module({
   controllers: [SalesAgentController],
   providers: [AgentConfigService, OrdersService, SalesAgentService],
-  exports: [OrdersService],
+  exports: [OrdersService, AgentConfigService],
 })
 export class SalesAgentModule {}

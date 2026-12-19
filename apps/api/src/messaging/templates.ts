@@ -91,5 +91,23 @@ export function buildTemplates(config: ConfigService): TemplateRegistry {
       preview: (v) =>
         `Namaste ${v.party}, this is a reminder from ${v.business}: ${v.amount} is due on your account (oldest bill ${v.since}). ${v.pay} Thank you! Reply STOP to stop these reminders.`,
     },
+    call_message: {
+      whatsapp: {
+        name: env('WA_TEMPLATE_CALL_MESSAGE') ?? 'call_message',
+        language: 'en',
+        // "📞 {{1}} called {{2}} and left a message: {{3}} Call back: {{4}}"
+        body: (v) => [v.caller!, v.business!, v.message!, v.phone!],
+      },
+      preview: (v) => `📞 ${v.caller} called ${v.business} and left a message: ${v.message} Call back: ${v.phone}`,
+    },
+    call_followup: {
+      whatsapp: {
+        name: env('WA_TEMPLATE_CALL_FOLLOWUP') ?? 'call_followup',
+        language: env('WA_TEMPLATE_CALL_FOLLOWUP_LANGUAGE') ?? 'en',
+        // "Namaste {{1}}, thank you for calling {{2}}. {{3}}"
+        body: (v) => [v.name!, v.business!, v.summary!],
+      },
+      preview: (v) => `Namaste ${v.name}, thank you for calling ${v.business}. ${v.summary}`,
+    },
   };
 }

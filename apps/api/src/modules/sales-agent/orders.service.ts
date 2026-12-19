@@ -17,6 +17,7 @@ export interface NewOrder {
   preferredTime?: string | null;
   notes?: string | null;
   source: 'ai' | 'staff';
+  channel?: 'whatsapp' | 'call';
   test: boolean;
 }
 
@@ -67,6 +68,11 @@ export class OrdersService {
       .returning();
     if (!row) throw new NotFoundException('Order not found');
     return row;
+  }
+
+  async byId(tenantId: string, id: string) {
+    const [row] = await this.db.select().from(orders).where(and(eq(orders.tenantId, tenantId), eq(orders.id, id))).limit(1);
+    return row ?? null;
   }
 
   async newCount(tenantId: string) {

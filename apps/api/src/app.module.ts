@@ -22,6 +22,7 @@ import { ReportsModule } from './modules/reports/reports.module';
 import { RequestsModule } from './modules/requests/requests.module';
 import { SalesAgentModule } from './modules/sales-agent/sales-agent.module';
 import { StaffModule } from './modules/staff/staff.module';
+import { VoiceModule } from './modules/voice/voice.module';
 
 @Module({
   imports: [
@@ -53,6 +54,7 @@ import { StaffModule } from './modules/staff/staff.module';
     ProductAdminModule,
     SalesAgentModule,
     AccountsModule,
+    VoiceModule,
   ],
   controllers: [HealthController],
 })

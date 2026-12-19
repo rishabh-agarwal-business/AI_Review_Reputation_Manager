@@ -88,6 +88,24 @@ Thank you! Reply STOP to stop these reminders.
   `{{5}}` "Pay: UPI xyz@okicici" or "Please pay at your earliest."
 - A Hindi version can be added under the same name with language `hi`; set `WA_TEMPLATE_PAYMENT_REMINDER_LANGUAGE=hi`.
 
+### `call_message` — category: Utility, language: `en` *(AI voice receptionist add-on)*
+
+```
+📞 {{1}} called {{2}} and left a message:
+{{3}}
+Call back: {{4}}
+```
+- `{{1}}` caller, `{{2}}` business, `{{3}}` the message, `{{4}}` caller's number
+
+### `call_followup` — category: Utility, language: `en` *(AI voice receptionist add-on)*
+
+Sent to the caller after the call, from the Rating Badhao number.
+
+```
+Namaste {{1}}, thank you for calling {{2}}. {{3}}
+```
+- `{{1}}` caller's name (or "ji"), `{{2}}` business, `{{3}}` what was agreed, e.g. "Your haircut request for Saturday 6 pm is noted; we'll confirm shortly."
+
 ## SMS (MSG91 + DLT)
 
 Register on a DLT portal (Jio/Vodafone/Airtel) as the Principal Entity, register a 6-letter header (e.g. `RTGBDH`),

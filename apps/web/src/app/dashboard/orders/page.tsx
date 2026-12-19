@@ -16,6 +16,7 @@ interface Order {
   number: number;
   kind: 'order' | 'booking';
   conversationId: string | null;
+  channel: 'whatsapp' | 'call';
   customerPhone: string;
   customerName: string | null;
   lines: { name: string; qty: number; pricePaise: number | null }[];
@@ -53,7 +54,7 @@ export default function OrdersPage() {
   return (
     <div className="max-w-3xl">
       <h1 className="text-3xl">Orders and bookings</h1>
-      <p className="mt-1 text-slate">Taken by your WhatsApp assistant. Confirm each one with the customer in the chat.</p>
+      <p className="mt-1 text-slate">Taken by your WhatsApp assistant and phone receptionist. Confirm each one with the customer.</p>
       <div className="mt-4">
         <Segmented
           label="Status"
@@ -89,10 +90,10 @@ export default function OrdersPage() {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="font-semibold">
-                    {o.kind === 'order' ? 'Order' : 'Booking'} #{o.number} · {o.customerName ?? formatPhone(o.customerPhone)}
+                    {o.kind === 'order' ? 'Order' : 'Booking'} #{o.number} · {o.customerName ?? (o.customerPhone === 'unknown' ? 'Caller' : formatPhone(o.customerPhone))}
                   </p>
                   <p className="text-sm text-slate">
-                    {formatPhone(o.customerPhone)} · {timeAgo(o.createdAt)}
+                    {o.customerPhone === 'unknown' ? 'Number hidden' : formatPhone(o.customerPhone)} · {o.channel === 'call' ? 'by phone' : 'on WhatsApp'} · {timeAgo(o.createdAt)}
                   </p>
                 </div>
                 <Chip tone={STATUS[o.status].tone}>{STATUS[o.status].label}</Chip>
