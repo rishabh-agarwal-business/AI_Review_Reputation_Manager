@@ -30,6 +30,8 @@ export interface Entitlements {
   currentPeriodEnd: Date | null;
   quantity: number;
   limits: PlanLimits;
+  /** Add-ons the business can use right now. */
+  addons: string[];
 }
 
 /** Cashfree subscription states mapped to ours. LINK_EXPIRED is handled separately (checkout abandoned). */
@@ -94,7 +96,7 @@ export class BillingService {
     const s = await this.subscription(tenantId);
     const now = Date.now();
     if (!s) {
-      return { plan: 'none', planName: 'No plan', status: 'none', active: false, trial: false, trialEndsAt: null, currentPeriodEnd: null, quantity: 0, limits: {} };
+      return { plan: 'none', planName: 'No plan', status: 'none', active: false, trial: false, trialEndsAt: null, currentPeriodEnd: null, quantity: 0, limits: {}, addons: [] };
     }
     const inTrial = !!s.trialEndsAt && s.trialEndsAt.getTime() > now && ['trialing', 'pending'].includes(s.status);
     // A plan granted by platform staff has no gateway subscription and ends at current_period_end.
@@ -115,7 +117,50 @@ export class BillingService {
       currentPeriodEnd: s.currentPeriodEnd,
       quantity: s.quantity,
       limits: usePlanLimits && plan ? plan.limits : this.options.trialLimits,
+      addons: this.activeAddons(s, inTrial && !paidUp, inTrial || paidUp),
     };
+  }
+
+  private activeAddons(s: Subscription, trial: boolean, active: boolean): string[] {
+    const known = Object.keys(this.options.addons ?? {});
+    if (!active) return [];
+    if (trial && this.options.trialIncludesAddons) return known;
+    return (s.addons ?? []).filter((a) => known.includes(a));
+  }
+
+  /** Throws 402 unless the add-on is part of the subscription (or the trial). */
+  async assertAddon(tenantId: string, addon: string) {
+    const e = await this.entitlements(tenantId);
+    if (!e.addons.includes(addon)) {
+      const name = this.options.addons?.[addon]?.name ?? addon;
+      throw new HttpException(
+        { statusCode: 402, message: `${name} is a paid add-on. Add it in Billing to use it.`, code: 'ADDON_REQUIRED', addon },
+        HttpStatus.PAYMENT_REQUIRED,
+      );
+    }
+    return e;
+  }
+
+  async hasAddon(tenantId: string, addon: string) {
+    return (await this.entitlements(tenantId)).addons.includes(addon);
+  }
+
+  addonCatalog() {
+    return Object.entries(this.options.addons ?? {}).map(([key, a]) => ({
+      key,
+      name: a.name,
+      summary: a.summary,
+      features: a.features,
+      monthly: a.monthlyPaise,
+      yearly: a.yearlyPaise,
+      gstRate: this.gstRate,
+    }));
+  }
+
+  /** "Growth plan (monthly) + WhatsApp sales agent" — for the gateway and invoices. */
+  private describe(planName: string, interval: string, quantity: number, addons: string[]) {
+    const extras = addons.map((a) => this.options.addons?.[a]?.name ?? a);
+    return `${planName} plan (${interval})${quantity > 1 ? ` × ${quantity}` : ''}${extras.length ? ` + ${extras.join(', ')}` : ''}`;
   }
 
   /** Throws 402 when the tenant has no active trial or subscription. */
@@ -165,7 +210,7 @@ export class BillingService {
    * Creates a Cashfree subscription; the browser opens Cashfree's checkout with the session id to
    * approve the UPI AutoPay, card or bank mandate. During the trial the first charge waits until it ends.
    */
-  async subscribe(tenantId: string, input: { plan: string; interval: 'monthly' | 'yearly'; quantity: number; phone: string }) {
+  async subscribe(tenantId: string, input: { plan: string; interval: 'monthly' | 'yearly'; quantity: number; phone: string; addons?: string[] }) {
     const def = this.options.plans[input.plan];
     if (!def) throw new BadRequestException('Unknown plan');
     if (!this.cashfree.configured) throw new BadRequestException('Online payment isn’t switched on yet');
@@ -177,7 +222,13 @@ export class BillingService {
       throw new ConflictException('You already have an active subscription. Cancel it first to change plans.');
     }
     const quantity = def.perUnit ? Math.max(1, input.quantity) : 1;
-    const basePaise = (input.interval === 'yearly' ? def.yearlyPaise : def.monthlyPaise) * quantity;
+    const addons = [...new Set(input.addons ?? [])];
+    for (const a of addons) if (!this.options.addons?.[a]) throw new BadRequestException(`Unknown add-on "${a}"`);
+    const addonPaise = addons.reduce((sum, a) => {
+      const def2 = this.options.addons![a]!;
+      return sum + (input.interval === 'yearly' ? def2.yearlyPaise : def2.monthlyPaise);
+    }, 0);
+    const basePaise = (input.interval === 'yearly' ? def.yearlyPaise : def.monthlyPaise) * quantity + addonPaise;
     const totalPaise = withGst(basePaise, this.gstRate);
     const trialEnd = current?.trialEndsAt && current.trialEndsAt.getTime() > Date.now() + 86_400_000 ? current.trialEndsAt : undefined;
     const subscriptionId = `rb_${tenantId.slice(0, 8)}_${Date.now().toString(36)}_${randomBytes(3).toString('hex')}`;
@@ -186,14 +237,14 @@ export class BillingService {
       subscriptionId,
       customer: { name: profile.legalName, email: profile.email, phone: input.phone },
       plan: {
-        name: `${def.name} ${input.interval}${quantity > 1 ? ` x${quantity}` : ''}`,
+        name: `${def.name} ${input.interval}${quantity > 1 ? ` x${quantity}` : ''}${addons.length ? ` +${addons.length} add-on${addons.length > 1 ? 's' : ''}` : ''}`,
         amountRupees: totalPaise / 100,
         interval: input.interval,
         maxCycles: input.interval === 'monthly' ? 120 : 10,
       },
       firstChargeAt: trialEnd,
       returnUrl: `${this.config.get('WEB_URL')}/dashboard/billing?checkout=done`,
-      tags: { tenantId, plan: input.plan, interval: input.interval, quantity: String(quantity) },
+      tags: { tenantId, plan: input.plan, interval: input.interval, quantity: String(quantity), addons: addons.join(',') },
     });
     if (!cf.subscription_session_id) throw new BadRequestException('Cashfree didn’t start the checkout. Try again.');
 
@@ -201,6 +252,7 @@ export class BillingService {
       plan: input.plan,
       interval: input.interval,
       quantity,
+      addons,
       status: 'pending' as const,
       gatewaySubscriptionId: cf.subscription_id,
       cancelAtPeriodEnd: false,
@@ -337,7 +389,7 @@ export class BillingService {
           tenantId: sub.tenantId,
           number,
           gatewayPaymentId: charge.paymentId,
-          description: `${plan?.name ?? sub.plan} plan (${sub.interval})${sub.quantity > 1 ? ` × ${sub.quantity}` : ''}`,
+          description: this.describe(plan?.name ?? sub.plan, sub.interval, sub.quantity, sub.addons ?? []),
           periodStart,
           periodEnd,
           total: amount,

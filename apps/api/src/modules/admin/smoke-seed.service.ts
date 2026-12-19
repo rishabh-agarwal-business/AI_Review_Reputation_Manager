@@ -1,3 +1,4 @@
+import { ADDONS } from '../../billing/plans';
 import { Injectable, Logger } from '@nestjs/common';
 import {
   AdminService,
@@ -188,6 +189,7 @@ export class SmokeSeedService {
       plan: 'multi',
       interval: 'monthly',
       quantity: BRANCHES.length,
+      addons: Object.values(ADDONS),
       status: 'active',
       currentPeriodStart: now,
       currentPeriodEnd: new Date(now.getTime() + 365 * 86_400_000),

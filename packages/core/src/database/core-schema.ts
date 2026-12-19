@@ -153,6 +153,8 @@ export const subscriptions = pgTable('subscriptions', {
   plan: text('plan').notNull(),
   interval: text('interval', { enum: ['monthly', 'yearly'] }).notNull().default('monthly'),
   quantity: integer('quantity').notNull().default(1),
+  /** Paid add-ons included in this subscription (keys of BillingOptions.addons). */
+  addons: text('addons').array().notNull().default(sql`'{}'::text[]`),
   status: text('status', {
     enum: ['trialing', 'pending', 'active', 'past_due', 'halted', 'cancelled', 'expired'],
   }).notNull(),
@@ -265,6 +267,88 @@ export const platformSettings = pgTable('platform_settings', {
   updatedAt: updatedAt(),
 });
 
+/**
+ * A business's own WhatsApp Business number (Meta Cloud API). Customers chat with this number, and
+ * inbound webhooks are routed to the tenant by its phone_number_id. The access token is encrypted.
+ */
+export const whatsappNumbers = pgTable(
+  'whatsapp_numbers',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    phoneNumberId: text('phone_number_id').notNull().unique(),
+    wabaId: text('waba_id'),
+    /** As customers see it, e.g. +91 98765 43210. */
+    displayPhone: text('display_phone').notNull(),
+    accessTokenEnc: text('access_token_enc').notNull(),
+    active: boolean('active').notNull().default(true),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('whatsapp_numbers_tenant_idx').on(t.tenantId)],
+);
+
+/** One chat thread between a business number and a customer. */
+export const waConversations = pgTable(
+  'wa_conversations',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    /** The business number the chat is on; null for the in-app test chat. */
+    numberId: uuid('number_id').references(() => whatsappNumbers.id, { onDelete: 'set null' }),
+    /** E.164 digits without "+", or "test:<userId>" for the in-app test chat. */
+    customerPhone: text('customer_phone').notNull(),
+    customerName: text('customer_name'),
+    /** ai: the assistant answers; human: staff took over and the assistant stays quiet. */
+    mode: text('mode', { enum: ['ai', 'human'] }).notNull().default('ai'),
+    /** Why the assistant handed over, shown to staff. */
+    handoverReason: text('handover_reason'),
+    unread: integer('unread').notNull().default(0),
+    /** Free-form replies are allowed for 24 hours after the customer's last message (Meta rule). */
+    lastInboundAt: timestamp('last_inbound_at', { withTimezone: true }),
+    lastMessageAt: timestamp('last_message_at', { withTimezone: true }).notNull().defaultNow(),
+    lastMessagePreview: text('last_message_preview'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex('wa_conversations_tenant_customer_uq').on(t.tenantId, t.customerPhone),
+    index('wa_conversations_tenant_idx').on(t.tenantId, t.lastMessageAt),
+  ],
+);
+
+/** Every message in a conversation, both directions. */
+export const waMessages = pgTable(
+  'wa_messages',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    conversationId: uuid('conversation_id')
+      .notNull()
+      .references(() => waConversations.id, { onDelete: 'cascade' }),
+    direction: text('direction', { enum: ['in', 'out'] }).notNull(),
+    author: text('author', { enum: ['customer', 'ai', 'staff', 'system'] }).notNull(),
+    /** text, image, document, audio, location, interactive, unsupported. */
+    type: text('type').notNull().default('text'),
+    text: text('text'),
+    mediaId: text('media_id'),
+    mediaMime: text('media_mime'),
+    status: text('status', { enum: ['received', 'queued', 'sent', 'delivered', 'read', 'failed'] }).notNull(),
+    providerMessageId: text('provider_message_id').unique(),
+    error: text('error'),
+    /** Staff member who sent it, for author = staff. */
+    userId: uuid('user_id'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('wa_messages_conversation_idx').on(t.conversationId, t.createdAt)],
+);
+
 export const coreSchema = {
   tenants,
   users,
@@ -280,6 +364,9 @@ export const coreSchema = {
   auditLogs,
   analyticsEvents,
   platformSettings,
+  whatsappNumbers,
+  waConversations,
+  waMessages,
 };
 
 export const columns = { id, createdAt, updatedAt };

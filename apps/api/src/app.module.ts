@@ -19,6 +19,7 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { RequestsModule } from './modules/requests/requests.module';
+import { SalesAgentModule } from './modules/sales-agent/sales-agent.module';
 import { StaffModule } from './modules/staff/staff.module';
 
 @Module({
@@ -49,6 +50,7 @@ import { StaffModule } from './modules/staff/staff.module';
     ReportsModule,
     AccountModule,
     ProductAdminModule,
+    SalesAgentModule,
   ],
   controllers: [HealthController],
 })

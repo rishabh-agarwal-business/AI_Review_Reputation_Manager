@@ -13,6 +13,8 @@ export const envSchema = coreEnvSchema.extend({
   WA_TEMPLATE_FEEDBACK_ALERT: z.string().default('feedback_alert'),
   WA_TEMPLATE_MONTHLY_REPORT: z.string().default('monthly_report'),
   WA_TEMPLATE_PASSWORD_RESET: z.string().default('password_reset'),
+  WA_TEMPLATE_ORDER_ALERT: z.string().default('order_alert'),
+  WA_TEMPLATE_CHAT_HANDOVER: z.string().default('chat_handover'),
   /** Minutes between Google review syncs. */
   REVIEW_SYNC_MINUTES: z.coerce.number().int().min(2).default(10),
 });

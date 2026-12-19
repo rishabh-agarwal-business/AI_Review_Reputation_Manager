@@ -62,5 +62,23 @@ export function buildTemplates(config: ConfigService): TemplateRegistry {
       },
       preview: (v) => `Private feedback (${v.rating}★) for ${v.place} from ${v.reviewer}: "${v.snippet}" ${v.link}`,
     },
+    order_alert: {
+      whatsapp: {
+        name: env('WA_TEMPLATE_ORDER_ALERT') ?? 'order_alert',
+        language: 'en',
+        // "🛒 New {{1}} #{{2}} on WhatsApp from {{3}}: {{4}}. See it: {{5}}"
+        body: (v) => [v.kind!, v.number!, v.customer!, v.summary!, v.link!],
+      },
+      preview: (v) => `🛒 New ${v.kind} #${v.number} on WhatsApp from ${v.customer}: ${v.summary}. See it: ${v.link}`,
+    },
+    chat_handover: {
+      whatsapp: {
+        name: env('WA_TEMPLATE_CHAT_HANDOVER') ?? 'chat_handover',
+        language: 'en',
+        // "🙋 {{1}} needs a person on WhatsApp: {{2}}. Reply here: {{3}}"
+        body: (v) => [v.customer!, v.reason!, v.link!],
+      },
+      preview: (v) => `🙋 ${v.customer} needs a person on WhatsApp: ${v.reason}. Reply here: ${v.link}`,
+    },
   };
 }

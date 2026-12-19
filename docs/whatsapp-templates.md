@@ -58,6 +58,23 @@ It works for 30 minutes. If you didn't ask for this, you can ignore this message
 ```
 - `{{1}}` first name, `{{2}}` reset link (`https://ratingbadhao.in/reset-password?token=...`)
 
+### `order_alert` — category: Utility, language: `en` *(WhatsApp sales agent add-on)*
+
+```
+🛒 New {{1}} #{{2}} on WhatsApp from {{3}}:
+{{4}}
+See it: {{5}}
+```
+- `{{1}}` "order" or "booking", `{{2}}` order number, `{{3}}` customer, `{{4}}` items and total, `{{5}}` link to Orders
+
+### `chat_handover` — category: Utility, language: `en` *(WhatsApp sales agent add-on)*
+
+```
+🙋 {{1}} needs a person on WhatsApp: {{2}}
+Reply here: {{3}}
+```
+- `{{1}}` customer, `{{2}}` why the assistant handed over, `{{3}}` link to the chat
+
 ## SMS (MSG91 + DLT)
 
 Register on a DLT portal (Jio/Vodafone/Airtel) as the Principal Entity, register a 6-letter header (e.g. `RTGBDH`),
@@ -74,3 +91,16 @@ Put the Flow id in `MSG91_FLOW_REVIEW_REQUEST`.
 In the Meta app → WhatsApp → Configuration, set the callback URL to `https://ratingbadhao.in/api/webhooks/whatsapp`,
 the verify token to `WHATSAPP_VERIFY_TOKEN`, and subscribe to the `messages` field. Delivery receipts update
 request status, and undeliverable WhatsApp messages fall back to SMS automatically.
+
+### Businesses' own numbers (WhatsApp sales agent)
+
+Customers chat with the **business's own number**, not the Rating Badhao number. Each business number must be on
+the WhatsApp Business Platform (Cloud API) in a WhatsApp Business Account that this Meta app can access, with the
+app subscribed to that account's webhooks (`POST /{waba-id}/subscribed_apps`). Then, in Rating Badhao →
+Sales agent → WhatsApp number, enter the Phone number ID and a permanent system-user token; they are checked with
+Meta and stored encrypted. Inbound messages are routed to the business by `phone_number_id`.
+
+To onboard many businesses without manual steps, become a Meta Tech Provider and add Embedded Signup later.
+
+Free-form replies are only allowed within 24 hours of the customer's last message; after that the chat shows a
+notice instead of the reply box.

@@ -13,8 +13,21 @@ export interface PlanDefinition {
   limits: PlanLimits;
 }
 
+/** A paid extra on top of any plan, billed in the same subscription. */
+export interface AddonDefinition {
+  name: string;
+  /** Price before GST, in paise. */
+  monthlyPaise: number;
+  yearlyPaise: number;
+  summary: string;
+  features: string[];
+}
+
 export interface BillingOptions {
   plans: Record<string, PlanDefinition>;
+  addons?: Record<string, AddonDefinition>;
+  /** Every add-on is switched on during the free trial, so businesses can try them. */
+  trialIncludesAddons?: boolean;
   /** Limits during the free trial. */
   trialLimits: PlanLimits;
   trialDays: number;

@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { and, count, eq, gte } from 'drizzle-orm';
-import type { ZodType } from 'zod';
+import type { ZodType, ZodTypeDef } from 'zod';
 import { aiGenerations, Database, InjectDb } from '../database';
 import { DEFAULT_MODELS, PROVIDERS, ProviderName } from './providers';
 
@@ -111,7 +111,7 @@ export class AiService {
   }
 
   /** Asks for JSON and validates it with zod. Code fences and surrounding prose are tolerated. */
-  async completeJson<T>(req: AiRequest, schema: ZodType<T>): Promise<AiResult<T>> {
+  async completeJson<T>(req: AiRequest, schema: ZodType<T, ZodTypeDef, unknown>): Promise<AiResult<T>> {
     let parsed: T | undefined;
     const res = await this.complete({
       ...req,

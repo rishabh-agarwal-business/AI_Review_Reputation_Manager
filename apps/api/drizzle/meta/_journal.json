@@ -64,6 +64,13 @@
       "when": 1797445688938,
       "tag": "0008_session_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797712973749,
+      "tag": "0009_sales_agent_inbox_addons",
+      "breakpoints": true
     }
   ]
 }

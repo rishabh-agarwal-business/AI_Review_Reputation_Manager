@@ -28,6 +28,7 @@ const subscribeSchema = z.object({
   plan: z.string().min(1),
   interval: z.enum(['monthly', 'yearly']),
   quantity: z.coerce.number().int().min(1).max(100).default(1),
+  addons: z.array(z.string().min(1).max(40)).max(10).default([]),
   /** Cashfree needs a mobile number for the mandate. */
   phone: z
     .string()
@@ -61,6 +62,7 @@ export class BillingController {
         plan: subscription.plan,
         interval: subscription.interval,
         quantity: subscription.quantity,
+        addons: subscription.addons,
         status: subscription.status,
         cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
         currentPeriodEnd: subscription.currentPeriodEnd,
@@ -68,6 +70,7 @@ export class BillingController {
       },
       profile,
       plans: this.billing.catalog(),
+      addons: this.billing.addonCatalog(),
       checkout: { enabled: this.cashfree.configured, mode: this.cashfree.mode },
     };
   }

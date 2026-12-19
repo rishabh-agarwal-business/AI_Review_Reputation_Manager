@@ -32,6 +32,7 @@ const grantSchema = z.object({
   quantity: z.number().int().min(1).max(100).default(1),
   days: z.number().int().min(1).max(3650),
   note: z.string().max(300).optional(),
+  addons: z.array(z.string().min(1).max(40)).max(10).default([]),
 });
 const memberSchema = z.object({ email: z.string().trim().email(), name: z.string().trim().max(100).optional(), role: z.enum(['owner', 'admin', 'manager']) });
 const phone = z.string().trim().transform((v) => v.replace(/[\s-]/g, '')).pipe(z.string().regex(/^\+?\d{10,15}$/, 'Enter a phone number with country code'));

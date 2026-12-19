@@ -24,11 +24,21 @@ interface Plan {
   gstRate: number;
   available: { monthly: boolean; yearly: boolean };
 }
+interface Addon {
+  key: string;
+  name: string;
+  summary: string;
+  features: string[];
+  monthly: number;
+  yearly: number;
+  gstRate: number;
+}
 interface Overview {
-  entitlements: { plan: string; planName: string; status: string; active: boolean; trial: boolean; trialEndsAt: string | null; currentPeriodEnd: string | null; quantity: number };
-  subscription: { plan: string; interval: string; quantity: number; status: string; cancelAtPeriodEnd: boolean; currentPeriodEnd: string | null; hasPaymentMethod: boolean } | null;
+  entitlements: { plan: string; planName: string; status: string; active: boolean; trial: boolean; trialEndsAt: string | null; currentPeriodEnd: string | null; quantity: number; addons: string[] };
+  subscription: { plan: string; interval: string; quantity: number; addons: string[]; status: string; cancelAtPeriodEnd: boolean; currentPeriodEnd: string | null; hasPaymentMethod: boolean } | null;
   profile: { legalName: string; gstin: string | null; stateCode: string; address: string; email: string } | null;
   plans: Plan[];
+  addons: Addon[];
   checkout: { enabled: boolean; mode: 'sandbox' | 'production' };
 }
 
@@ -52,6 +62,7 @@ export default function BillingPage() {
   }>(`/billing/invoices?page=${invoicePage}`, fetcher, { keepPreviousData: true });
   const [interval, setInterval] = useState<'monthly' | 'yearly'>('monthly');
   const [quantity, setQuantity] = useState(2);
+  const [addons, setAddons] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -100,7 +111,7 @@ export default function BillingPage() {
     setBusy(plan.key);
     try {
       const r = await api<{ sessionId: string; mode: 'sandbox' | 'production' }>('/billing/subscribe', {
-        body: { plan: plan.key, interval, quantity: plan.perUnit ? quantity : 1, phone: mobile },
+        body: { plan: plan.key, interval, quantity: plan.perUnit ? quantity : 1, phone: mobile, addons },
       });
       // Cashfree takes over the page to approve UPI AutoPay, card or bank mandate, then returns here.
       const result = await window.Cashfree({ mode: r.mode }).subscriptionsCheckout({ subsSessionId: r.sessionId, redirectTarget: '_self' });
@@ -152,6 +163,12 @@ export default function BillingPage() {
                   : `Renews on ${fmtDate(sub!.currentPeriodEnd)}, billed ${sub!.interval}${sub!.quantity > 1 ? ` for ${sub!.quantity} locations` : ''}.`
                 : 'Review requests and AI replies are paused. Your review page and QR codes keep working.'}
           </p>
+          {paid && (sub!.addons ?? []).length > 0 && (
+            <p className="mt-2 text-sm">
+              Add-ons: <span className="font-semibold">{sub!.addons.map((a) => data.addons.find((x) => x.key === a)?.name ?? a).join(', ')}</span>
+            </p>
+          )}
+          {e.trial && data.addons.length > 0 && <p className="mt-2 text-sm text-slate">Every add-on is switched on during your trial, so you can try them.</p>}
           {sub?.status === 'past_due' && <p className="mt-2 text-chilli">The last payment failed. Cashfree will try again; make sure your UPI AutoPay or card mandate is still active and has enough balance.</p>}
           {paid && !sub!.cancelAtPeriodEnd && (
             <button className="btn-ghost mt-2 -ml-2 text-sm hover:text-chilli" onClick={cancel} disabled={busy !== null}>
@@ -199,6 +216,35 @@ export default function BillingPage() {
               hint="Your UPI or bank sends the AutoPay request and reminders to this number."
             />
           )}
+          {data.addons.length > 0 && (
+            <fieldset className="mt-6">
+              <legend className="font-semibold">Add-ons</legend>
+              <p className="text-sm text-slate">Optional extras, billed with your plan.</p>
+              <div className="mt-3 grid gap-3 md:grid-cols-3">
+                {data.addons.map((a) => {
+                  const on = addons.includes(a.key);
+                  const price = interval === 'monthly' ? a.monthly : a.yearly;
+                  return (
+                    <label key={a.key} className={`panel flex cursor-pointer gap-3 p-4 ${on ? 'border-2 border-brand' : ''}`}>
+                      <input
+                        type="checkbox"
+                        className="mt-1 size-4 shrink-0 accent-ink"
+                        checked={on}
+                        onChange={() => setAddons((cur) => (on ? cur.filter((k) => k !== a.key) : [...cur, a.key]))}
+                      />
+                      <span>
+                        <span className="block font-semibold">{a.name}</span>
+                        <span className="block text-sm tabular-nums">
+                          + {rupees(price)} / {interval === 'monthly' ? 'month' : 'year'} <span className="text-slate">+ GST</span>
+                        </span>
+                        <span className="mt-1 block text-sm text-slate">{a.summary}</span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
           <div className="mt-4 grid gap-4 md:grid-cols-3">
             {data.plans.map((p) => {
               const price = interval === 'monthly' ? p.monthly : p.yearly;
@@ -245,6 +291,32 @@ export default function BillingPage() {
             <FormError message={checkoutError} />
           </div>
           <p className="mt-3 text-sm text-slate">Pay by UPI AutoPay, card or bank mandate through Cashfree. Prices include GST at checkout. Cancel any time.</p>
+        </section>
+      )}
+
+      {paid && !sub!.cancelAtPeriodEnd && data.addons.some((a) => !(sub!.addons ?? []).includes(a.key)) && (
+        <section aria-labelledby="addons-h">
+          <h2 id="addons-h" className="text-xl">
+            Add-ons
+          </h2>
+          <ul className="panel mt-3 divide-y divide-line">
+            {data.addons.map((a) => (
+              <li key={a.key} className="flex flex-wrap items-center justify-between gap-3 p-4">
+                <div>
+                  <p className="font-semibold">{a.name}</p>
+                  <p className="text-sm text-slate">{a.summary}</p>
+                </div>
+                {(sub!.addons ?? []).includes(a.key) ? (
+                  <Chip tone="good">Included</Chip>
+                ) : (
+                  <span className="text-sm tabular-nums">{rupees(a.monthly)} / month + GST</span>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-sm text-slate">
+            To add one to your running plan, write to <a className="underline underline-offset-4" href="mailto:support@ratingbadhao.in">support@ratingbadhao.in</a> and we’ll switch it on.
+          </p>
         </section>
       )}
 

@@ -270,6 +270,83 @@ export interface ReportSummary {
   staffShoutout: string | null;
 }
 
+// ---- WhatsApp sales agent (add-on) ---------------------------------------------------------------
+
+/** How the business's WhatsApp assistant behaves. One row per business. */
+export const salesAgentSettings = pgTable('sales_agent_settings', {
+  tenantId: uuid('tenant_id')
+    .primaryKey()
+    .references(() => tenants.id, { onDelete: 'cascade' }),
+  /** Off: chats still arrive in the inbox, but the assistant doesn't answer. */
+  enabled: boolean('enabled').notNull().default(false),
+  /** Hours, address, delivery area, policies, FAQs: everything the assistant may tell customers. */
+  about: text('about').notNull().default(''),
+  /** hinglish: reply in the customer's mix of Hindi and English; hi: Hindi; en: English. */
+  language: text('language', { enum: ['hinglish', 'hi', 'en'] }).notNull().default('hinglish'),
+  /** What the assistant collects: orders for products, bookings for appointments, or both. */
+  takes: text('takes', { enum: ['orders', 'bookings', 'both', 'none'] }).notNull().default('both'),
+  /** UPI id or payment instructions the assistant may share. */
+  paymentInfo: text('payment_info'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** Products and services the assistant can quote. Price null means "price on request". */
+export const catalogItems = pgTable(
+  'catalog_items',
+  {
+    id: id(),
+    tenantId: tenantRef(),
+    name: text('name').notNull(),
+    description: text('description'),
+    category: text('category'),
+    pricePaise: integer('price_paise'),
+    /** e.g. "per month", "per kg", "per session". */
+    unit: text('unit'),
+    available: boolean('available').notNull().default(true),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('catalog_items_tenant_idx').on(t.tenantId, t.name)],
+);
+
+export interface OrderLine {
+  name: string;
+  qty: number;
+  /** Unit price from the catalogue when the order was taken; null if on request. */
+  pricePaise: number | null;
+  catalogItemId: string | null;
+}
+
+/** Orders and bookings the assistant (or staff) took in a chat. */
+export const orders = pgTable(
+  'orders',
+  {
+    id: id(),
+    tenantId: tenantRef(),
+    /** Short number shown to the customer and staff, per business. */
+    number: integer('number').notNull(),
+    kind: text('kind', { enum: ['order', 'booking'] }).notNull(),
+    conversationId: uuid('conversation_id'),
+    customerPhone: text('customer_phone').notNull(),
+    customerName: text('customer_name'),
+    lines: jsonb('lines').$type<OrderLine[]>().notNull(),
+    /** Sum of known line prices; lines priced on request are left out. */
+    totalPaise: integer('total_paise'),
+    /** Delivery address, for orders. */
+    address: text('address'),
+    /** As the customer said it, e.g. "kal shaam 6 baje". */
+    preferredTime: text('preferred_time'),
+    notes: text('notes'),
+    status: text('status', { enum: ['new', 'confirmed', 'completed', 'cancelled'] }).notNull().default('new'),
+    source: text('source', { enum: ['ai', 'staff'] }).notNull().default('ai'),
+    test: boolean('test').notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex('orders_tenant_number_uq').on(t.tenantId, t.number), index('orders_tenant_idx').on(t.tenantId, t.createdAt)],
+);
+
 export const productSchema = {
   businesses,
   locations,
@@ -281,4 +358,7 @@ export const productSchema = {
   reviews,
   reviewReplies,
   monthlyReports,
+  salesAgentSettings,
+  catalogItems,
+  orders,
 };

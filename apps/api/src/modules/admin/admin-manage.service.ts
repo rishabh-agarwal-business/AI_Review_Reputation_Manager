@@ -271,9 +271,11 @@ export class AdminManageService {
     await this.admin.audit(actor, id, 'business.update', patch);
   }
 
-  /** Gives a plan without payment, for `days` days (no Cashfree subscription). */
-  async grantPlan(actor: string, id: string, input: { plan: string; interval: 'monthly' | 'yearly'; quantity: number; days: number; note?: string }) {
+  /** Gives a plan (and any add-ons) without payment, for `days` days (no Cashfree subscription). */
+  async grantPlan(actor: string, id: string, input: { plan: string; interval: 'monthly' | 'yearly'; quantity: number; days: number; note?: string; addons?: string[] }) {
     if (!this.billing.plans[input.plan]) throw new BadRequestException('Unknown plan');
+    const addons = [...new Set(input.addons ?? [])];
+    for (const a of addons) if (!this.billing.addons?.[a]) throw new BadRequestException(`Unknown add-on "${a}"`);
     const [s] = await this.db.select().from(subscriptions).where(eq(subscriptions.tenantId, id)).limit(1);
     if (s?.gatewaySubscriptionId && ['active', 'past_due', 'pending'].includes(s.status)) {
       throw new ConflictException('This business pays through Cashfree. Cancel that subscription before giving a free plan.');
@@ -283,6 +285,7 @@ export class AdminManageService {
       plan: input.plan,
       interval: input.interval,
       quantity: input.quantity,
+      addons,
       status: 'active' as const,
       currentPeriodStart: now,
       currentPeriodEnd: new Date(now.getTime() + input.days * 86_400_000),
