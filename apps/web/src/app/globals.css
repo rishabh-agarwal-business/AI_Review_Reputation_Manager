@@ -9,38 +9,38 @@
   /* Hindi text uses the phone's own Devanagari font (Noto Sans Devanagari, Kohinoor): no 300 KB download. */
   --font-sans: var(--font-mukta), ui-sans-serif, system-ui, 'Noto Sans Devanagari', 'Kohinoor Devanagari', sans-serif;
 
-  --color-ink: #15173a;
-  --color-ink-soft: #3a3d63;
+  --color-ink: #17172b;
+  --color-ink-soft: #3f3e52;
   --color-on-ink: #ffffff;
-  --color-brand: #4f46e5;
-  --color-brand-strong: #4338ca;
-  --color-brand-ink: #4338ca;
-  --color-brand-soft: #eef0ff;
+  --color-brand: #17172b;
+  --color-brand-strong: #2c2c45;
+  --color-brand-ink: #8a5a00;
+  --color-brand-soft: #fbf1d9;
   --color-on-brand: #ffffff;
-  --color-paper: #f5f6fb;
+  --color-paper: #f7f6f2;
   --color-card: #ffffff;
-  --color-line: #e6e8f2;
-  --color-slate: #5e6483;
+  --color-line: #e8e6df;
+  --color-slate: #5d5c6b;
   --color-marigold: #f59e0b;
   --color-marigold-soft: #fff4db;
   --color-leaf: #047857;
   --color-leaf-soft: #e3f7ef;
   --color-chilli: #be123c;
   --color-chilli-soft: #ffe8ee;
-  --color-night: #1e1b4b;
+  --color-night: #17172b;
 
   --radius-field: 0.625rem;
   --radius-panel: 1rem;
 }
 
 :root {
-  /* Chart series: indigo for volume, saffron for ratings. Checked for contrast on both themes. */
-  --chart-1: #6366f1;
+  /* Chart series: charcoal for volume, gold for ratings. Checked for contrast on both themes. */
+  --chart-1: #3f3e52;
   --chart-2: #d97706;
   --chart-3: #059669;
   --chart-4: #e11d48;
-  --shadow-card: 0 1px 2px rgb(21 23 58 / 0.04), 0 8px 24px -12px rgb(79 70 229 / 0.18);
-  --shadow-lift: 0 2px 4px rgb(21 23 58 / 0.05), 0 18px 40px -16px rgb(79 70 229 / 0.35);
+  --shadow-card: 0 1px 2px rgb(21 23 58 / 0.04), 0 8px 24px -12px rgb(23 23 43 / 0.10);
+  --shadow-lift: 0 2px 4px rgb(21 23 58 / 0.05), 0 18px 40px -16px rgb(23 23 43 / 0.22);
 }
 
 /*
@@ -49,29 +49,29 @@
  */
 [data-theme='dark'] {
   color-scheme: dark;
-  --chart-1: #818cf8;
+  --chart-1: #d4d2ca;
   --chart-2: #fbbf24;
   --chart-3: #34d399;
   --chart-4: #fb7185;
-  --color-ink: #e9eaf7;
-  --color-ink-soft: #c3c6e0;
-  --color-on-ink: #0d0f1c;
-  --color-brand: #5b57f0;
-  --color-brand-strong: #6e6bf5;
-  --color-brand-ink: #a5b4fc;
-  --color-brand-soft: #1f2147;
-  --color-on-brand: #ffffff;
-  --color-paper: #0d0f1c;
-  --color-card: #161a2e;
-  --color-line: #272c48;
-  --color-slate: #9a9ec0;
+  --color-ink: #ecebe6;
+  --color-ink-soft: #c9c7bf;
+  --color-on-ink: #111118;
+  --color-brand: #f5b82e;
+  --color-brand-strong: #f7c75a;
+  --color-brand-ink: #f5c451;
+  --color-brand-soft: #2b2414;
+  --color-on-brand: #17172b;
+  --color-paper: #111118;
+  --color-card: #1a1a22;
+  --color-line: #2c2c36;
+  --color-slate: #a4a2ad;
   --color-marigold: #fbbf24;
   --color-marigold-soft: #3a2c0e;
   --color-leaf: #34d399;
   --color-leaf-soft: #0e2a22;
   --color-chilli: #fb7185;
   --color-chilli-soft: #3a1320;
-  --color-night: #0b0a24;
+  --color-night: #0b0b10;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
   --shadow-lift: 0 12px 32px -12px rgb(0 0 0 / 0.6);
 }
@@ -79,54 +79,54 @@
 /* Things that must stay light: printed QR cards, GST invoices, light mockups inside dark sections. */
 .theme-light {
   color-scheme: light;
-  --color-ink: #15173a;
-  --color-ink-soft: #3a3d63;
+  --color-ink: #17172b;
+  --color-ink-soft: #3f3e52;
   --color-on-ink: #ffffff;
-  --color-brand: #4f46e5;
-  --color-brand-strong: #4338ca;
-  --color-brand-ink: #4338ca;
-  --color-brand-soft: #eef0ff;
+  --color-brand: #17172b;
+  --color-brand-strong: #2c2c45;
+  --color-brand-ink: #8a5a00;
+  --color-brand-soft: #fbf1d9;
   --color-on-brand: #ffffff;
-  --color-paper: #f5f6fb;
+  --color-paper: #f7f6f2;
   --color-card: #ffffff;
-  --color-line: #e6e8f2;
-  --color-slate: #5e6483;
+  --color-line: #e8e6df;
+  --color-slate: #5d5c6b;
   --color-marigold: #f59e0b;
   --color-marigold-soft: #fff4db;
   --color-leaf: #047857;
   --color-leaf-soft: #e3f7ef;
   --color-chilli: #be123c;
   --color-chilli-soft: #ffe8ee;
-  --color-night: #1e1b4b;
-  --shadow-card: 0 1px 2px rgb(21 23 58 / 0.04), 0 8px 24px -12px rgb(79 70 229 / 0.18);
-  --shadow-lift: 0 2px 4px rgb(21 23 58 / 0.05), 0 18px 40px -16px rgb(79 70 229 / 0.35);
+  --color-night: #17172b;
+  --shadow-card: 0 1px 2px rgb(21 23 58 / 0.04), 0 8px 24px -12px rgb(23 23 43 / 0.10);
+  --shadow-lift: 0 2px 4px rgb(21 23 58 / 0.05), 0 18px 40px -16px rgb(23 23 43 / 0.22);
   color: var(--color-ink);
 }
 
 @media print {
   [data-theme='dark'] {
     color-scheme: light;
-  --color-ink: #15173a;
-  --color-ink-soft: #3a3d63;
+  --color-ink: #17172b;
+  --color-ink-soft: #3f3e52;
   --color-on-ink: #ffffff;
-  --color-brand: #4f46e5;
-  --color-brand-strong: #4338ca;
-  --color-brand-ink: #4338ca;
-  --color-brand-soft: #eef0ff;
+  --color-brand: #17172b;
+  --color-brand-strong: #2c2c45;
+  --color-brand-ink: #8a5a00;
+  --color-brand-soft: #fbf1d9;
   --color-on-brand: #ffffff;
-  --color-paper: #f5f6fb;
+  --color-paper: #f7f6f2;
   --color-card: #ffffff;
-  --color-line: #e6e8f2;
-  --color-slate: #5e6483;
+  --color-line: #e8e6df;
+  --color-slate: #5d5c6b;
   --color-marigold: #f59e0b;
   --color-marigold-soft: #fff4db;
   --color-leaf: #047857;
   --color-leaf-soft: #e3f7ef;
   --color-chilli: #be123c;
   --color-chilli-soft: #ffe8ee;
-  --color-night: #1e1b4b;
-  --shadow-card: 0 1px 2px rgb(21 23 58 / 0.04), 0 8px 24px -12px rgb(79 70 229 / 0.18);
-  --shadow-lift: 0 2px 4px rgb(21 23 58 / 0.05), 0 18px 40px -16px rgb(79 70 229 / 0.35);
+  --color-night: #17172b;
+  --shadow-card: 0 1px 2px rgb(21 23 58 / 0.04), 0 8px 24px -12px rgb(23 23 43 / 0.10);
+  --shadow-lift: 0 2px 4px rgb(21 23 58 / 0.05), 0 18px 40px -16px rgb(23 23 43 / 0.22);
   }
 }
 
@@ -285,7 +285,7 @@
   height: 56rem;
   top: -26rem;
   left: -20rem;
-  background: radial-gradient(closest-side, rgb(99 102 241 / 0.5), rgb(99 102 241 / 0));
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.10), rgb(255 255 255 / 0));
 }
 .hero-glow::after {
   width: 44rem;
@@ -367,7 +367,7 @@ html.theme-switching *::after {
   }
 
 @utility btn-primary {
-    @apply btn bg-brand text-on-brand shadow-[0_1px_2px_rgb(21_23_58/0.12),inset_0_1px_0_rgb(255_255_255/0.12)] hover:bg-brand-strong;
+    @apply btn bg-brand text-on-brand shadow-[0_1px_2px_rgb(23_23_43/0.18),inset_0_1px_0_rgb(255_255_255/0.12)] hover:bg-brand-strong;
   }
 
 @utility btn-secondary {

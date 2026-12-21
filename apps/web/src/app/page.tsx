@@ -48,7 +48,7 @@ function AlertMock() {
   return (
     <div className="w-full max-w-sm rounded-[1.1rem] bg-[#e7ded3] p-4 shadow-xl shadow-black/10 dark:bg-[#0b141a]">
       {/* WhatsApp chat colours, in its light and dark look. */}
-      <div className="rounded-[0.9rem] rounded-tl-sm bg-white p-3.5 text-[#15173a] shadow-sm dark:bg-[#1f2c34] dark:text-[#e9edef]">
+      <div className="rounded-[0.9rem] rounded-tl-sm bg-white p-3.5 text-[#17172b] shadow-sm dark:bg-[#1f2c34] dark:text-[#e9edef]">
         <p className="text-sm font-semibold text-chilli">New 1★ review at Sharma Dental, Kathgodam</p>
         <p className="mt-1 text-sm">“Waited 50 minutes past my appointment. Nobody told us anything.”</p>
         <p className="mt-2 text-sm">A calm reply is drafted. Open it: ratingbadhao.in/rv/8f2k</p>

@@ -83,7 +83,7 @@ export default function DashboardHome() {
 
       {/* The rating is the headline: one big number, everything else is supporting. */}
       <section aria-labelledby="numbers-h" className="grid gap-3 sm:gap-4 xl:grid-cols-[1fr_2fr]">
-        <div className="relative flex flex-col justify-center overflow-hidden rounded-[var(--radius-panel)] bg-[linear-gradient(135deg,#4f46e5_0%,#3730a3_55%,#1e1b4b_100%)] p-5 text-white shadow-[var(--shadow-lift)] sm:p-6">
+        <div className="relative flex flex-col justify-center overflow-hidden rounded-[var(--radius-panel)] bg-[linear-gradient(135deg,#2a2a42_0%,#17172b_55%,#0e0e18_100%)] p-5 text-white shadow-[var(--shadow-lift)] sm:p-6">
           <p className="text-sm font-semibold text-white/75">Google rating</p>
           {data?.rating.current != null ? (
             <>

@@ -54,7 +54,7 @@ export function ConfirmDialog({
     <dialog
       ref={ref}
       onClose={onClose}
-      className="m-auto w-[min(100%-2rem,28rem)] rounded-[var(--radius-panel)] border border-line bg-card p-0 text-ink shadow-[var(--shadow-lift)] backdrop:bg-[#0d0f1c]/50 backdrop:backdrop-blur-sm"
+      className="m-auto w-[min(100%-2rem,28rem)] rounded-[var(--radius-panel)] border border-line bg-card p-0 text-ink shadow-[var(--shadow-lift)] backdrop:bg-[#111118]/50 backdrop:backdrop-blur-sm"
     >
       <form onSubmit={submit} className="p-5">
         <h2 className="text-xl">{title}</h2>
@@ -95,7 +95,7 @@ export function Modal({ open, title, children, onClose }: { open: boolean; title
     <dialog
       ref={ref}
       onClose={onClose}
-      className="m-auto w-[min(100%-2rem,30rem)] rounded-[var(--radius-panel)] border border-line bg-card p-0 text-ink shadow-[var(--shadow-lift)] backdrop:bg-[#0d0f1c]/50 backdrop:backdrop-blur-sm"
+      className="m-auto w-[min(100%-2rem,30rem)] rounded-[var(--radius-panel)] border border-line bg-card p-0 text-ink shadow-[var(--shadow-lift)] backdrop:bg-[#111118]/50 backdrop:backdrop-blur-sm"
     >
       <div className="p-5">
         <h2 className="text-xl">{title}</h2>

@@ -84,7 +84,7 @@ export function PricingTable() {
           >
             <div className="flex items-baseline justify-between gap-2">
               <h3 className="text-xl">{p.name}</h3>
-              {p.featured && <span className="rounded-full bg-marigold px-2.5 py-0.5 text-xs font-bold text-[#15173a]">Your free trial</span>}
+              {p.featured && <span className="rounded-full bg-marigold px-2.5 py-0.5 text-xs font-bold text-[#17172b]">Your free trial</span>}
             </div>
             <p className={`mt-1 text-sm ${p.featured ? 'text-white/70' : 'text-slate'}`}>{p.summary}</p>
             <p className="mt-6 flex items-baseline gap-1.5">
