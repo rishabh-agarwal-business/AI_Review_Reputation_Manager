@@ -19,7 +19,7 @@ const SessionContext = createContext<SessionValue | null>(null);
 /** Loads the signed-in user; sends visitors without a valid session to /login. */
 export function SessionProvider({ children, requireTenant = true }: { children: ReactNode; requireTenant?: boolean }) {
   return (
-    <SWRConfig value={{ provider: () => (typeof window === 'undefined' ? new Map() : persistentSwrCache()), keepPreviousData: true }}>
+    <SWRConfig value={{ provider: () => (typeof window === 'undefined' ? new Map() : persistentSwrCache()) }}>
       <Session requireTenant={requireTenant}>{children}</Session>
     </SWRConfig>
   );

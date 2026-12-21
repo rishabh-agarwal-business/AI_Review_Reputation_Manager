@@ -207,6 +207,7 @@ function SupportBanner({ name }: { name: string }) {
   async function leave() {
     setBusy(true);
     await api('/auth/leave-support', { method: 'POST' }).catch(() => undefined);
+    clearClientCache();
     window.location.assign('/admin/businesses');
   }
   return (

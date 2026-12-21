@@ -40,7 +40,7 @@ export default function RequestsPage() {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState('');
   const key = `/review-requests?page=${page}${status ? `&status=${status}` : ''}`;
-  const { data, mutate } = useSWR<{ items: RequestRow[]; total: number; pageSize: number }>(key, fetcher, { refreshInterval: 15_000 });
+  const { data, mutate } = useSWR<{ items: RequestRow[]; total: number; pageSize: number }>(key, fetcher, { refreshInterval: 15_000, keepPreviousData: true });
   const [fields, setFields] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error' | 'dupe'; text: string } | null>(null);
   const [pending, setPending] = useState<Record<string, unknown> | null>(null);
