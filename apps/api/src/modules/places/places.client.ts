@@ -64,6 +64,46 @@ export class PlacesClient {
     }
   }
 
+  /** Where a place is and what Google calls it, to find look-alikes around it. */
+  async locate(placeId: string): Promise<{ lat: number; lng: number; type: string | null; types: string[] } | null> {
+    if (!this.configured || !/^[A-Za-z0-9_-]{10,300}$/.test(placeId)) return null;
+    const p = await this.call<{ location?: { latitude: number; longitude: number }; primaryType?: string; types?: string[] }>(
+      `https://places.googleapis.com/v1/places/${placeId}`,
+      { method: 'GET', fieldMask: 'location,primaryType,types' },
+    );
+    if (!p.location) return null;
+    return { lat: p.location.latitude, lng: p.location.longitude, type: p.primaryType ?? null, types: p.types ?? [] };
+  }
+
+  /** The most popular businesses of one type within a radius (Nearby Search, up to 20). */
+  async nearby(center: { lat: number; lng: number }, type: string, radiusM: number) {
+    const data = await this.call<{ places?: (RawPlace & { location?: { latitude: number; longitude: number } })[] }>(
+      'https://places.googleapis.com/v1/places:searchNearby',
+      {
+        method: 'POST',
+        fieldMask: ['id', 'displayName', 'rating', 'userRatingCount', 'googleMapsUri', 'businessStatus', 'location'].map((f) => `places.${f}`).join(','),
+        body: {
+          includedTypes: [type],
+          maxResultCount: 20,
+          rankPreference: 'POPULARITY',
+          languageCode: 'en',
+          locationRestriction: { circle: { center: { latitude: center.lat, longitude: center.lng }, radius: radiusM } },
+        },
+      },
+    );
+    return (data.places ?? [])
+      .filter((p) => p.businessStatus !== 'CLOSED_PERMANENTLY')
+      .map((p) => ({
+        placeId: p.id,
+        name: p.displayName?.text ?? '',
+        rating: p.rating ?? null,
+        reviewCount: p.userRatingCount ?? 0,
+        mapsUrl: p.googleMapsUri ?? null,
+        lat: p.location?.latitude ?? center.lat,
+        lng: p.location?.longitude ?? center.lng,
+      }));
+  }
+
   private async call<T>(url: string, opts: { method: 'GET' | 'POST'; fieldMask: string; body?: unknown }): Promise<T> {
     const res = await fetch(url, {
       method: opts.method,

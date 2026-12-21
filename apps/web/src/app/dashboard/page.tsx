@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import useSWR from 'swr';
 import { Stars } from '@/components/Stars';
 import { WeeklyChart } from '@/components/WeeklyChart';
+import { StandingCard } from '@/components/Competitors';
 import { CountUp, PageSkeleton, Segmented, StarLoader } from '@/components/ui';
 import { fetcher } from '@/lib/api';
 import type { Business, Location } from '@/lib/types';
@@ -117,6 +118,8 @@ export default function DashboardHome() {
           </dl>
         </div>
       </section>
+
+      <StandingCard />
 
       {hasWeekly && data && (
         <section className="panel p-4 sm:p-5" aria-labelledby="weekly-h">

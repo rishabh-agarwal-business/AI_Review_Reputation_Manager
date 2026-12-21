@@ -471,6 +471,40 @@ export const calls = pgTable(
   (t) => [index('calls_tenant_idx').on(t.tenantId, t.startedAt)],
 );
 
+/** One competitor in a snapshot: a nearby business of the same type, as Google Maps showed it. */
+export interface CompetitorEntry {
+  placeId: string;
+  name: string;
+  rating: number | null;
+  reviewCount: number;
+  /** Straight-line distance from this branch, in metres. */
+  distanceM: number;
+  mapsUrl: string | null;
+  /** This branch itself. */
+  isYou: boolean;
+}
+
+/**
+ * Nearby competitors of a branch, taken at most once a day from Google Maps. Kept over time so the
+ * owner can see who is gaining reviews faster, and so Google is asked once a day, not on every visit.
+ */
+export const competitorSnapshots = pgTable(
+  'competitor_snapshots',
+  {
+    id: id(),
+    tenantId: tenantRef(),
+    locationId: uuid('location_id')
+      .notNull()
+      .references(() => locations.id, { onDelete: 'cascade' }),
+    /** Google's type for the branch (e.g. "gym", "dental_clinic") used to find look-alikes. */
+    placeType: text('place_type'),
+    radiusM: integer('radius_m').notNull(),
+    entries: jsonb('entries').$type<CompetitorEntry[]>().notNull(),
+    takenAt: timestamp('taken_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('competitor_snapshots_loc_idx').on(t.tenantId, t.locationId, t.takenAt)],
+);
+
 export const productSchema = {
   businesses,
   locations,
@@ -490,4 +524,5 @@ export const productSchema = {
   recoverySettings,
   voiceSettings,
   calls,
+  competitorSnapshots,
 };

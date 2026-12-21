@@ -20,6 +20,8 @@ import { and, eq, inArray, like, or } from 'drizzle-orm';
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import {
   businesses,
+  CompetitorEntry,
+  competitorSnapshots,
   feedback,
   funnelVisits,
   locations,
@@ -217,6 +219,7 @@ export class SmokeSeedService {
           googleAccountName: `${SMOKE_REVIEW_PREFIX}accounts/${slug}`,
           googleLocationName: `${SMOKE_REVIEW_PREFIX}${slug}/locations/${i + 1}`,
           googleReviewUrl: 'https://www.google.com/search?q=Sharma+Dental+Care+Rudrapur',
+          googlePlaceId: `${SMOKE_REVIEW_PREFIX}place-${slug}-${i + 1}`,
           googleRating: [4.6, 4.4, 4.2][i]!,
           googleReviewCount: [212, 148, 96][i]!,
           reviewsSyncedAt: new Date(Date.now() - randomInt(40) * 60_000),
@@ -445,6 +448,36 @@ export class SmokeSeedService {
       });
     }
     await this.db.insert(monthlyReports).values(reports);
+
+    // ---- Nearby competitors (invented clinics): a snapshot a month ago and one today ----
+    const RIVALS: [string, number, number, number][] = [
+      // name, rating, reviews today, reviews gained in the month
+      ['Smile Craft Dental Studio', 4.8, 286, 19],
+      ['City Care Dental Clinic', 4.3, 174, 6],
+      ['Pearl Tooth Clinic', 4.5, 131, 11],
+      ['Dr. Mehta Dental Point', 4.1, 88, 2],
+      ['Bright Smile Family Dentistry', 4.7, 64, 9],
+      ['Kumaon Dental Hub', 3.9, 41, 1],
+    ];
+    const snaps: (typeof competitorSnapshots.$inferInsert)[] = [];
+    locs.forEach((loc, li) => {
+      const mine = { rating: [4.6, 4.4, 4.2][li]!, count: [212, 148, 96][li]!, gained: [27, 14, 8][li]! };
+      const entries = (monthAgo: boolean): CompetitorEntry[] => [
+        { placeId: loc.googlePlaceId!, name: loc.name, rating: mine.rating, reviewCount: mine.count - (monthAgo ? mine.gained : 0), distanceM: 0, mapsUrl: null, isYou: true },
+        ...RIVALS.map(([name, rating, count, gained], ri) => ({
+          placeId: `${SMOKE_REVIEW_PREFIX}rival-${ri}`,
+          name,
+          rating,
+          reviewCount: count - (monthAgo ? gained : 0),
+          distanceM: 400 + ((ri * 530 + li * 270) % 2600),
+          mapsUrl: null,
+          isYou: false,
+        })),
+      ];
+      snaps.push({ tenantId, locationId: loc.id, placeType: 'dental_clinic', radiusM: 3000, entries: entries(true), takenAt: at(30) });
+      snaps.push({ tenantId, locationId: loc.id, placeType: 'dental_clinic', radiusM: 3000, entries: entries(false), takenAt: new Date() });
+    });
+    await this.db.insert(competitorSnapshots).values(snaps);
 
     // ---- Example GST invoices (numbers prefixed SMOKE so they never touch the real series) ----
     const inv: (typeof invoices.$inferInsert)[] = [];

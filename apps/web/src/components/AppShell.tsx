@@ -29,6 +29,7 @@ const ICONS = {
   phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2',
   bot: 'M12 3v3M7 8h10a2 2 0 012 2v7a2 2 0 01-2 2H7a2 2 0 01-2-2v-7a2 2 0 012-2zM9.5 13h.01M14.5 13h.01',
   plus: 'M12 5v14M5 12h14',
+  trophy: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3',
 };
 
 export interface NavItem {
@@ -53,6 +54,7 @@ export const NAV: NavItem[] = [
   { href: '/dashboard/agent', label: 'Sales agent', icon: ICONS.bot, mobile: false, group: 'addon', addon: 'sales_agent' },
   { href: '/dashboard/accounts', label: 'Accounts', icon: ICONS.ledger, mobile: false, group: 'addon', addon: 'accounts' },
   { href: '/dashboard/receptionist', label: 'Receptionist', icon: ICONS.phone, mobile: false, group: 'addon', addon: 'voice' },
+  { href: '/dashboard/competitors', label: 'Competitors', icon: ICONS.trophy, mobile: false, group: 'manage' },
   { href: '/dashboard/reports', label: 'Reports', icon: ICONS.report, mobile: false, group: 'manage' },
   { href: '/dashboard/branches', label: 'Branches & QR', icon: ICONS.pin, mobile: false, group: 'manage' },
   { href: '/dashboard/staff', label: 'Staff', icon: ICONS.people, mobile: false, group: 'manage' },

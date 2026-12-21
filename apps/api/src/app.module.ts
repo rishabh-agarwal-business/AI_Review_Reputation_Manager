@@ -17,6 +17,7 @@ import { HealthController } from './modules/health/health.controller';
 import { LocationsModule } from './modules/locations/locations.module';
 import { PlacesModule } from './modules/places/places.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
+import { CompetitorsModule } from './modules/competitors/competitors.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { RequestsModule } from './modules/requests/requests.module';
@@ -49,6 +50,7 @@ import { VoiceModule } from './modules/voice/voice.module';
     AlertsModule,
     ReviewsModule,
     DashboardModule,
+    CompetitorsModule,
     ReportsModule,
     AccountModule,
     ProductAdminModule,
