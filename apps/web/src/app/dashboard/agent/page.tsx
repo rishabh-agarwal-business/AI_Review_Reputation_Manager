@@ -44,7 +44,7 @@ export default function SalesAgentPage() {
   if (!data) return <PageLoader />;
   if (!data.hasAddon) {
     return (
-      <div className="max-w-4xl">
+      <div>
         <h1 className="text-3xl">Sales agent</h1>
         <div className="mt-6">
           <AddonUpsell {...SALES_AGENT_PITCH} />

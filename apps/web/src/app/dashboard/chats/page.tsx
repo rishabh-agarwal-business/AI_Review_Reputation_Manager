@@ -41,7 +41,7 @@ function Chats() {
 
   if (error instanceof ApiError && error.status === 402) {
     return (
-      <div className="max-w-4xl">
+      <div>
         <h1 className="text-3xl">Chats</h1>
         <div className="mt-6">
           <AddonUpsell {...SALES_AGENT_PITCH} />

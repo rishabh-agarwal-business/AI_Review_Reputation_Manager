@@ -83,7 +83,7 @@ function Reports() {
   const current = istMonth(0);
 
   return (
-    <div className="max-w-5xl">
+    <div>
       <div className="flex flex-wrap items-end justify-between gap-4 print:hidden">
         <div>
           <h1 className="text-3xl">Monthly reports</h1>
@@ -319,7 +319,7 @@ function ReportView({ r }: { r: Report }) {
 
 export default function ReportsPage() {
   return (
-    <div className="max-w-5xl space-y-12">
+    <div className="space-y-12">
       <Suspense>
         <Reports />
       </Suspense>

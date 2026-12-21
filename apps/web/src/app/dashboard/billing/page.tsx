@@ -139,7 +139,7 @@ export default function BillingPage() {
   }
 
   return (
-    <div className="max-w-4xl space-y-10">
+    <div className="space-y-10">
       <Script src="https://sdk.cashfree.com/js/v3/cashfree.js" strategy="afterInteractive" />
       <div>
         <h1 className="text-3xl">Billing</h1>

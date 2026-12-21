@@ -55,7 +55,7 @@ export default function AccountsPage() {
   if (!data) return <PageLoader />;
   if (!data.hasAddon) {
     return (
-      <div className="max-w-4xl">
+      <div>
         <h1 className="text-3xl">Accounts</h1>
         <div className="mt-6">
           <AddonUpsell

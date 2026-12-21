@@ -36,7 +36,7 @@ export default function FeedbackPage() {
   }
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <h1 className="text-3xl">Private feedback</h1>
       <p className="mt-1 text-slate">Messages customers sent you directly from your review page. Anyone can also post on Google; call them back while it’s fresh.</p>
 

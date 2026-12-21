@@ -38,7 +38,7 @@ export default function AddonsPage() {
   const usable = data.entitlements.addons;
 
   return (
-    <div className="max-w-4xl">
+    <div>
       <h1 className="text-3xl">Add-ons</h1>
       <p className="mt-2 max-w-2xl text-slate">
         Extra tools on top of reviews. You don’t need any of them to collect reviews.
