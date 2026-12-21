@@ -33,15 +33,17 @@ const LOGO_STAR = 'M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.
  * Logo: a saffron star on an indigo tile, with a rising arrow badge ("badhao" = make it grow).
  * Solid fills only, so it stays crisp at favicon size and needs no ids (safe to render many times).
  */
+/**
+ * The Rising star: a growth line that climbs into a star, gold on near-black. The faint edge keeps
+ * the tile visible on dark backgrounds; the line thickens at small sizes so it survives as a favicon.
+ */
 export function LogoIcon({ size = 32, inverted = false }: { size?: number; inverted?: boolean }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
-      <rect width="40" height="40" rx="11" fill="#4f46e5" />
-      <path d="M0 11C0 4.9 4.9 0 11 0h18c4 0 7.4 2.1 9.3 5.2C25 4 11 9 0 24z" fill="#6366f1" />
-      {inverted && <rect x="0.5" y="0.5" width="39" height="39" rx="10.5" fill="none" stroke="#ffffff" strokeOpacity="0.25" />}
-      <path d={LOGO_STAR} transform="translate(3.6 4.2) scale(1.18)" fill="#f59e0b" />
-      <circle cx="30.5" cy="30.5" r="7.5" fill="#ffffff" stroke="#4f46e5" strokeWidth="2.5" />
-      <path d="M27.4 33.6l6-6M29 27.4h4.4v4.4" fill="none" stroke="#4338ca" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+      <rect width="64" height="64" rx="16" fill="#17172b" />
+      <rect x="1" y="1" width="62" height="62" rx="15" fill="none" stroke="#ffffff" strokeOpacity={inverted ? 0.3 : 0.12} strokeWidth="2" />
+      <path d="M13 47c9-1 16-6 22-15" fill="none" stroke="#f5b82e" strokeWidth={size < 28 ? 6 : 5} strokeLinecap="round" />
+      <path d={LOGO_STAR} transform="translate(30.6 6.6) scale(1.2)" fill="#f5b82e" />
     </svg>
   );
 }

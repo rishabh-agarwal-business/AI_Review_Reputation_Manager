@@ -12,11 +12,10 @@ export default function OpengraphImage() {
     (
       <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: 72, background: 'linear-gradient(135deg, #312e81 0%, #1e1b4b 60%)', color: '#f5f6fb', fontFamily: 'sans-serif' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-          <svg width="72" height="72" viewBox="0 0 40 40">
-            <rect width="40" height="40" rx="11" fill="#4f46e5" />
-            <path d={STAR} transform="translate(3.6 4.2) scale(1.18)" fill="#f59e0b" />
-            <circle cx="30.5" cy="30.5" r="7.5" fill="#ffffff" stroke="#4f46e5" strokeWidth="2.5" />
-            <path d="M27.4 33.6l6-6M29 27.4h4.4v4.4" fill="none" stroke="#4338ca" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          <svg width="72" height="72" viewBox="0 0 64 64">
+            <rect width="64" height="64" rx="16" fill="#17172b" />
+            <path d="M13 47c9-1 16-6 22-15" fill="none" stroke="#f5b82e" strokeWidth="5" strokeLinecap="round" />
+            <path d={STAR} transform="translate(30.6 6.6) scale(1.2)" fill="#f5b82e" />
           </svg>
           <div style={{ fontSize: 44, fontWeight: 700 }}>Rating Badhao</div>
         </div>
