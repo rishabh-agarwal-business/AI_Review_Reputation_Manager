@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import useSWR from 'swr';
 import { api, ApiError, fetcher } from '@/lib/api';
+import { clearClientCache } from '@/lib/fast';
 import type { Business } from '@/lib/types';
 
 const fmt = (s: string) => new Date(s).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' });
@@ -123,6 +124,7 @@ export function SignOutEverywhere() {
     setError(null);
     try {
       await api('/auth/logout-all', { method: 'POST' });
+      clearClientCache();
       window.location.assign('/login');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Couldn’t sign out everywhere.');

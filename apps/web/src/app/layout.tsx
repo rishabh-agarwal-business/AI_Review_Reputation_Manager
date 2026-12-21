@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { themeInitScript } from '@/components/ThemeToggle';
 import { Tracker } from '@/components/Tracker';
 import { COMPANY } from '@/lib/company';
+import { prefetchScript } from '@/lib/fast';
 
 /**
  * Latin Mukta through next/font: preloaded, self-hosted, and with a size-matched fallback so text
@@ -56,6 +57,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" className={mukta.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        {/* On dashboard pages, starts the account and business requests before the JavaScript arrives. */}
+        <script dangerouslySetInnerHTML={{ __html: prefetchScript }} />
       </head>
       <body>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-full focus:bg-brand focus:px-4 focus:py-2 focus:font-semibold focus:text-on-brand">

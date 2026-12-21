@@ -1,3 +1,5 @@
+import { takePrefetched } from './fast';
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -26,9 +28,11 @@ type Body = Record<string, unknown> | unknown[] | FormData | undefined;
 export async function api<T = unknown>(path: string, init: { method?: string; body?: Body } = {}, retry = true): Promise<T> {
   const isForm = init.body instanceof FormData;
   let res: Response;
+  const method = init.method ?? (init.body ? 'POST' : 'GET');
   try {
-    res = await fetch(`/api${path}`, {
-      method: init.method ?? (init.body ? 'POST' : 'GET'),
+    const early = method === 'GET' && retry ? takePrefetched(path) : undefined;
+    res = early ? await early : await fetch(`/api${path}`, {
+      method,
       credentials: 'include',
       headers: isForm || !init.body ? undefined : { 'Content-Type': 'application/json' },
       body: isForm ? (init.body as FormData) : init.body ? JSON.stringify(init.body) : undefined,

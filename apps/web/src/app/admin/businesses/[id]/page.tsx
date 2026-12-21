@@ -13,6 +13,7 @@ import { Chip } from '@/components/Chip';
 import { Select } from '@/components/Select';
 import { PageSkeleton } from '@/components/ui';
 import { api, ApiError, fetcher } from '@/lib/api';
+import { clearClientCache } from '@/lib/fast';
 
 interface Detail {
   id: string;
@@ -77,6 +78,7 @@ export default function AdminBusiness() {
     setEntering(true);
     try {
       await api('/auth/switch-tenant', { body: { tenantId: id } });
+      clearClientCache();
       window.location.assign('/dashboard');
     } catch (err) {
       toast(err instanceof ApiError ? err.message : 'Couldn’t open this business', 'bad');

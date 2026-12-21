@@ -6,6 +6,7 @@ import { FormEvent, useState } from 'react';
 import { Field, FormError } from '@/components/Field';
 import { GoogleButton, OrDivider, useGoogleError } from '@/components/GoogleButton';
 import { api, ApiError } from '@/lib/api';
+import { clearClientCache } from '@/lib/fast';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -20,6 +21,7 @@ export default function LoginPage() {
     setError(null);
     try {
       await api('/auth/login', { body: { email: form.get('email'), password: form.get('password') } });
+      clearClientCache();
       router.replace('/dashboard');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not sign in. Check your connection.');

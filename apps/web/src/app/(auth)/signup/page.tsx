@@ -6,6 +6,7 @@ import { FormEvent, useState } from 'react';
 import { Field, FormError } from '@/components/Field';
 import { GoogleButton, OrDivider } from '@/components/GoogleButton';
 import { api, ApiError, fieldErrors } from '@/lib/api';
+import { clearClientCache } from '@/lib/fast';
 import { track } from '@/lib/track';
 
 export default function SignupPage() {
@@ -25,6 +26,7 @@ export default function SignupPage() {
         body: { name: form.get('name'), email: form.get('email'), password: form.get('password') },
       });
       track('signup');
+      clearClientCache();
       router.replace('/onboarding');
     } catch (err) {
       setFields(fieldErrors(err));

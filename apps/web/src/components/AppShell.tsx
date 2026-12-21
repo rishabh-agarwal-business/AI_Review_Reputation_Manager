@@ -9,6 +9,7 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { api, fetcher } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { VerificationBanner } from '@/components/Verification';
+import { clearClientCache } from '@/lib/fast';
 
 const ICONS = {
   home: 'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z',
@@ -27,6 +28,7 @@ const ICONS = {
   ledger: 'M5 3h12a2 2 0 012 2v16l-3-2-3 2-3-2-3 2V5a2 2 0 012-2zM9 8h6M9 12h6',
   phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2',
   bot: 'M12 3v3M7 8h10a2 2 0 012 2v7a2 2 0 01-2 2H7a2 2 0 01-2-2v-7a2 2 0 012-2zM9.5 13h.01M14.5 13h.01',
+  plus: 'M12 5v14M5 12h14',
 };
 
 export interface NavItem {
@@ -35,28 +37,48 @@ export interface NavItem {
   icon: string;
   /** Shown in the mobile bottom bar; the rest live under "More". */
   mobile: boolean;
+  /** Paid add-on this page belongs to: listed only once the business has bought it. */
+  addon?: string;
+  /** Items are grouped with a small gap between groups. */
+  group: 'main' | 'addon' | 'manage' | 'account';
 }
 
 export const NAV: NavItem[] = [
-  { href: '/dashboard', label: 'Home', icon: ICONS.home, mobile: true },
-  { href: '/dashboard/reviews', label: 'Reviews', icon: ICONS.star, mobile: true },
-  { href: '/dashboard/requests', label: 'Requests', icon: ICONS.send, mobile: true },
-  { href: '/dashboard/feedback', label: 'Feedback', icon: ICONS.chat, mobile: true },
-  { href: '/dashboard/chats', label: 'Chats', icon: ICONS.inbox, mobile: false },
-  { href: '/dashboard/orders', label: 'Orders', icon: ICONS.bag, mobile: false },
-  { href: '/dashboard/agent', label: 'Sales agent', icon: ICONS.bot, mobile: false },
-  { href: '/dashboard/accounts', label: 'Accounts', icon: ICONS.ledger, mobile: false },
-  { href: '/dashboard/receptionist', label: 'Receptionist', icon: ICONS.phone, mobile: false },
-  { href: '/dashboard/reports', label: 'Reports', icon: ICONS.report, mobile: false },
-  { href: '/dashboard/branches', label: 'Branches', icon: ICONS.pin, mobile: false },
-  { href: '/dashboard/staff', label: 'Staff', icon: ICONS.people, mobile: false },
-  { href: '/dashboard/billing', label: 'Billing', icon: ICONS.card, mobile: false },
-  { href: '/dashboard/settings', label: 'Settings', icon: ICONS.gear, mobile: false },
+  { href: '/dashboard', label: 'Home', icon: ICONS.home, mobile: true, group: 'main' },
+  { href: '/dashboard/reviews', label: 'Reviews', icon: ICONS.star, mobile: true, group: 'main' },
+  { href: '/dashboard/requests', label: 'Requests', icon: ICONS.send, mobile: true, group: 'main' },
+  { href: '/dashboard/feedback', label: 'Feedback', icon: ICONS.chat, mobile: true, group: 'main' },
+  { href: '/dashboard/chats', label: 'Chats', icon: ICONS.inbox, mobile: false, group: 'addon', addon: 'sales_agent' },
+  { href: '/dashboard/orders', label: 'Orders', icon: ICONS.bag, mobile: false, group: 'addon', addon: 'sales_agent' },
+  { href: '/dashboard/agent', label: 'Sales agent', icon: ICONS.bot, mobile: false, group: 'addon', addon: 'sales_agent' },
+  { href: '/dashboard/accounts', label: 'Accounts', icon: ICONS.ledger, mobile: false, group: 'addon', addon: 'accounts' },
+  { href: '/dashboard/receptionist', label: 'Receptionist', icon: ICONS.phone, mobile: false, group: 'addon', addon: 'voice' },
+  { href: '/dashboard/reports', label: 'Reports', icon: ICONS.report, mobile: false, group: 'manage' },
+  { href: '/dashboard/branches', label: 'Branches & QR', icon: ICONS.pin, mobile: false, group: 'manage' },
+  { href: '/dashboard/staff', label: 'Staff', icon: ICONS.people, mobile: false, group: 'manage' },
+  { href: '/dashboard/addons', label: 'Add-ons', icon: ICONS.plus, mobile: false, group: 'account' },
+  { href: '/dashboard/billing', label: 'Billing', icon: ICONS.card, mobile: false, group: 'account' },
+  { href: '/dashboard/settings', label: 'Settings', icon: ICONS.gear, mobile: false, group: 'account' },
 ];
+
+export interface BillingSummary {
+  entitlements: { active: boolean; trial: boolean; trialEndsAt: string | null; addons: string[] };
+  subscription: { addons: string[] | null } | null;
+}
+
+/**
+ * The menu for this business: add-on pages appear only once that add-on is bought, so a new
+ * business sees the review tools alone. Every add-on stays reachable from the Add-ons page.
+ */
+export function useNav(): NavItem[] {
+  const { data } = useSWR<BillingSummary>('/billing', fetcher);
+  const owned = data?.subscription?.addons ?? [];
+  return NAV.filter((n) => !n.addon || owned.includes(n.addon));
+}
 
 const MOBILE_NAV: NavItem[] = [
   ...NAV.filter((n) => n.mobile),
-  { href: '/dashboard/more', label: 'More', icon: ICONS.dots, mobile: true },
+  { href: '/dashboard/more', label: 'More', icon: ICONS.dots, mobile: true, group: 'main' },
 ];
 
 function Icon({ d }: { d: string }) {
@@ -71,7 +93,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { me, logout } = useSession();
   const tenant = me.memberships.find((m) => m.tenantId === me.activeTenantId);
-  const { data: billing } = useSWR<{ entitlements: { active: boolean; trial: boolean; trialEndsAt: string | null } }>('/billing', fetcher);
+  const { data: billing } = useSWR<BillingSummary>('/billing', fetcher);
+  const nav = useNav();
   const isActive = (href: string) => (href === '/dashboard' ? path === href : path.startsWith(href));
 
   return (
@@ -89,14 +112,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
         </div>
         <nav className="mt-4 flex flex-col gap-0.5" aria-label="Main">
-          {NAV.map((n) => {
+          {nav.map((n, i) => {
             const active = isActive(n.href);
+            const newGroup = i > 0 && nav[i - 1].group !== n.group;
             return (
               <Link
                 key={n.href}
                 href={n.href}
                 aria-current={active ? 'page' : undefined}
-                className={`relative flex items-center gap-3 rounded-[var(--radius-field)] px-3 py-2 transition-colors duration-150 ${
+                className={`${newGroup ? 'mt-3 ' : ''}relative flex items-center gap-3 rounded-[var(--radius-field)] px-3 py-2 transition-colors duration-150 ${
                   active ? 'bg-brand-soft font-semibold text-brand-ink' : 'text-slate hover:bg-paper hover:text-ink'
                 }`}
               >
@@ -228,6 +252,7 @@ function BusinessSwitcher({ current, options }: { current: string | null; option
         setBusy(true);
         try {
           await api('/auth/switch-tenant', { body: { tenantId: e.target.value } });
+          clearClientCache();
           window.location.assign('/dashboard');
         } catch {
           setBusy(false);
