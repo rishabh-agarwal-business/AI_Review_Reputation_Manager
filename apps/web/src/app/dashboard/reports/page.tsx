@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import useSWR from 'swr';
 import { Pager } from '@/components/Pager';
+import { Trends } from '@/components/Trends';
 import { api, ApiError, fetcher } from '@/lib/api';
 
 interface ReportStats {
@@ -318,8 +319,11 @@ function ReportView({ r }: { r: Report }) {
 
 export default function ReportsPage() {
   return (
-    <Suspense>
-      <Reports />
-    </Suspense>
+    <div className="max-w-5xl space-y-12">
+      <Suspense>
+        <Reports />
+      </Suspense>
+      <Trends />
+    </div>
   );
 }

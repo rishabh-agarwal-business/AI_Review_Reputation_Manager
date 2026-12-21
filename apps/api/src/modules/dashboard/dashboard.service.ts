@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Database, InjectDb } from '@platform/core';
 import { and, count, eq, gte, lt, sql } from 'drizzle-orm';
 import { PlanLimits } from '../../billing/plan-limits';
-import { funnelVisits, locations, reviewRequests, reviews, staff } from '../../db';
+import { feedback, funnelVisits, locations, reviewRequests, reviews, staff } from '../../db';
 
 const WEEKS = 12;
 
@@ -28,7 +28,7 @@ export class DashboardService {
         .from(reviews)
         .where(and(eq(reviews.tenantId, tenantId), gte(reviews.reviewedAt, start), lt(reviews.reviewedAt, end)));
 
-    const [[cur], [prev], [overall], [requests], [funnel], series, usage, branchesOk, distribution, topics] = await Promise.all([
+    const [[cur], [prev], [overall], [requests], [funnel], series, usage, branchesOk, distribution, topics, [waiting], [complaints]] = await Promise.all([
       reviewStats(from, now),
       reviewStats(prevFrom, from),
       this.db.select({ n: count(), avg: sql<string | null>`avg(${reviews.rating})` }).from(reviews).where(eq(reviews.tenantId, tenantId)),
@@ -51,6 +51,18 @@ export class DashboardService {
       this.limits.hasFeature(tenantId, 'branchComparison'),
       this.distribution(tenantId, from),
       this.topics(tenantId, from),
+      // What the owner should act on today, whatever the period picked.
+      this.db
+        .select({
+          reviews: sql<number>`count(*) filter (where ${reviews.replyComment} is null)::int`,
+          negative: sql<number>`count(*) filter (where ${reviews.replyComment} is null and ${reviews.rating} <= 3)::int`,
+        })
+        .from(reviews)
+        .where(eq(reviews.tenantId, tenantId)),
+      this.db
+        .select({ n: count() })
+        .from(feedback)
+        .where(and(eq(feedback.tenantId, tenantId), eq(feedback.status, 'new'))),
     ]);
 
     const linked = await this.db
@@ -79,6 +91,7 @@ export class DashboardService {
       entitlements: usage.entitlements,
       branches: branchesOk ? await this.branches(tenantId, from) : null,
       staff: branchesOk ? await this.staffBoard(tenantId, from) : null,
+      attention: { unreplied: waiting?.reviews ?? 0, unrepliedNegative: waiting?.negative ?? 0, newFeedback: complaints?.n ?? 0 },
     };
   }
 

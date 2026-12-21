@@ -29,7 +29,13 @@ function Session({ children, requireTenant }: { children: ReactNode; requireTena
   const router = useRouter();
   // Last known account, read after mount so the server and first client render match.
   const [cached, setCached] = useState<MeResponse>();
-  useEffect(() => setCached(readCachedMe<MeResponse>()), []);
+  // The server always renders the loader; anything remembered in this browser is used only after
+  // hydration, so the first client render matches the HTML.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setCached(readCachedMe<MeResponse>());
+    setMounted(true);
+  }, []);
 
   const { data: fresh, error, mutate } = useSWR<MeResponse>('/auth/me', (p: string) => api<MeResponse>(p), {
     revalidateOnFocus: false,
@@ -66,7 +72,7 @@ function Session({ children, requireTenant }: { children: ReactNode; requireTena
   }, [fresh, requireTenant, router]);
 
   const signedOut = error instanceof ApiError && error.status === 401;
-  if (!data || signedOut || (requireTenant && !data.activeTenantId)) {
+  if (!mounted || !data || signedOut || (requireTenant && !data.activeTenantId)) {
     return (
       <div className="grid min-h-dvh place-items-center text-slate">
         {error && !signedOut && !data ? (
